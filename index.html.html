@@ -1,0 +1,2963 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AEROVID — Дронова Кінематографія</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,300;0,400;0,600;1,300&family=Barlow+Condensed:wght@200;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #060608;
+    --white: #f0ede8;
+    --cream: #d4cfc6;
+    --orange: #e8520a;
+    --orange-dim: #a03a06;
+    --gray: #1a1a1e;
+    --gray2: #2c2c32;
+    --text-muted: #6b6b72;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    position: fixed;
+    width: 10px; height: 10px;
+    background: var(--orange);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.3s, height 0.3s, background 0.3s;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(232,82,10,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease-out, width 0.3s, height 0.3s, border-color 0.3s;
+  }
+  body:hover .cursor { opacity: 1; }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 48px;
+    mix-blend-mode: normal;
+  }
+  nav::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(6,6,8,0.9) 0%, transparent 100%);
+    pointer-events: none;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--white);
+    position: relative;
+    z-index: 1;
+    text-decoration: none;
+  }
+  .logo span { color: var(--orange); }
+  .nav-links {
+    display: flex;
+    gap: 40px;
+    list-style: none;
+    position: relative;
+    z-index: 1;
+  }
+  .nav-links a {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 400;
+    font-size: 13px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--cream);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--orange); }
+  .nav-cta {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--black);
+    background: var(--orange);
+    padding: 10px 24px;
+    text-decoration: none;
+    position: relative;
+    z-index: 1;
+    transition: background 0.3s;
+  }
+  .nav-cta:hover { background: var(--white); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    height: 100vh;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 60% at 60% 40%, rgba(232,82,10,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 70%, rgba(232,82,10,0.06) 0%, transparent 60%),
+      var(--black);
+  }
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(232,82,10,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,82,10,0.04) 1px, transparent 1px);
+    background-size: 80px 80px;
+    animation: gridShift 20s linear infinite;
+  }
+  @keyframes gridShift {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(80px); }
+  }
+  /* Drone SVG */
+  .hero-drone {
+    position: absolute;
+    top: 18%;
+    right: 8%;
+    width: 320px;
+    opacity: 0;
+    animation: droneEntry 1.5s 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards, droneFloat 6s 2s ease-in-out infinite;
+  }
+  @keyframes droneEntry {
+    from { opacity: 0; transform: translate(80px, -40px) rotate(8deg); }
+    to { opacity: 1; transform: translate(0,0) rotate(0deg); }
+  }
+  @keyframes droneFloat {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-18px) rotate(1deg); }
+  }
+  .hero-scan {
+    position: absolute;
+    top: 18%; right: 8%;
+    width: 320px;
+    height: 320px;
+    border: 1px solid rgba(232,82,10,0.2);
+    pointer-events: none;
+    opacity: 0;
+    animation: scanAppear 0.5s 1.8s ease forwards;
+  }
+  .hero-scan::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--orange);
+    box-shadow: 0 0 20px var(--orange);
+    animation: scanLine 3s 2s ease-in-out infinite;
+  }
+  @keyframes scanAppear { to { opacity: 1; } }
+  @keyframes scanLine {
+    0%, 100% { top: 0; opacity: 1; }
+    50% { top: 100%; opacity: 0.5; }
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    padding: 0 48px 80px;
+    max-width: 900px;
+  }
+  .hero-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.3s ease forwards;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(80px, 12vw, 160px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    color: var(--white);
+    opacity: 0;
+    animation: fadeUp 0.8s 0.5s ease forwards;
+  }
+  .hero-title .line2 {
+    color: transparent;
+    -webkit-text-stroke: 1px var(--cream);
+    display: block;
+  }
+  .hero-title .accent { color: var(--orange); }
+  .hero-sub {
+    margin-top: 32px;
+    font-size: 16px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--cream);
+    max-width: 440px;
+    line-height: 1.7;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.7s ease forwards;
+  }
+  .hero-actions {
+    margin-top: 40px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.9s ease forwards;
+  }
+  .btn-primary {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--black);
+    background: var(--orange);
+    padding: 16px 36px;
+    text-decoration: none;
+    transition: background 0.3s, transform 0.2s;
+    display: inline-block;
+  }
+  .btn-primary:hover { background: var(--white); transform: translateY(-2px); }
+  .btn-ghost {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--cream);
+    border: 1px solid var(--gray2);
+    padding: 15px 36px;
+    text-decoration: none;
+    transition: border-color 0.3s, color 0.3s;
+  }
+  .btn-ghost:hover { border-color: var(--orange); color: var(--orange); }
+
+  .hero-scroll {
+    position: absolute;
+    bottom: 40px;
+    right: 48px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    opacity: 0;
+    animation: fadeIn 1s 1.5s ease forwards;
+  }
+  .hero-scroll::before {
+    content: '';
+    width: 40px;
+    height: 1px;
+    background: var(--orange);
+    animation: expandLine 1s 1.5s ease forwards;
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  @keyframes expandLine { to { transform: scaleX(1); } }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  /* STATS BAR */
+  .stats-bar {
+    background: var(--gray);
+    border-top: 1px solid var(--gray2);
+    border-bottom: 1px solid var(--gray2);
+    display: flex;
+    justify-content: space-around;
+    padding: 32px 48px;
+  }
+  .stat-item {
+    text-align: center;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s, transform 0.6s;
+  }
+  .stat-item.visible { opacity: 1; transform: translateY(0); }
+  .stat-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    color: var(--orange);
+    line-height: 1;
+  }
+  .stat-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    margin-bottom: 60px;
+  }
+  .section-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 80px;
+    color: var(--gray2);
+    line-height: 1;
+    letter-spacing: 2px;
+  }
+  .section-info {}
+  .section-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 6px;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 5vw, 56px);
+    letter-spacing: 1px;
+    color: var(--white);
+    line-height: 1;
+  }
+
+  /* PORTFOLIO */
+  #portfolio {
+    padding: 100px 48px;
+  }
+  .portfolio-filter {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 48px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--gray2);
+    padding: 8px 20px;
+    cursor: none;
+    transition: all 0.3s;
+  }
+  .filter-btn.active, .filter-btn:hover {
+    color: var(--black);
+    background: var(--orange);
+    border-color: var(--orange);
+  }
+
+  .portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-auto-rows: 60px;
+    gap: 4px;
+  }
+  .portfolio-item {
+    position: relative;
+    overflow: hidden;
+    background: var(--gray);
+    cursor: none;
+  }
+  .portfolio-item:nth-child(1) { grid-column: 1/8; grid-row: 1/7; }
+  .portfolio-item:nth-child(2) { grid-column: 8/13; grid-row: 1/5; }
+  .portfolio-item:nth-child(3) { grid-column: 8/11; grid-row: 5/9; }
+  .portfolio-item:nth-child(4) { grid-column: 11/13; grid-row: 5/9; }
+  .portfolio-item:nth-child(5) { grid-column: 1/5; grid-row: 7/11; }
+  .portfolio-item:nth-child(6) { grid-column: 5/13; grid-row: 7/11; }
+
+  .portfolio-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    display: block;
+  }
+  /* Cinematic placeholder backgrounds */
+  .portfolio-item:nth-child(1) .portfolio-thumb { background: linear-gradient(135deg, #0d1821 0%, #1a3a4a 40%, #0a2533 100%); }
+  .portfolio-item:nth-child(2) .portfolio-thumb { background: linear-gradient(135deg, #1a0a00 0%, #3d1a00 50%, #1a0a00 100%); }
+  .portfolio-item:nth-child(3) .portfolio-thumb { background: linear-gradient(135deg, #0a1a10 0%, #1a3a20 100%); }
+  .portfolio-item:nth-child(4) .portfolio-thumb { background: linear-gradient(135deg, #1a1500 0%, #3a3000 100%); }
+  .portfolio-item:nth-child(5) .portfolio-thumb { background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3a 100%); }
+  .portfolio-item:nth-child(6) .portfolio-thumb { background: linear-gradient(135deg, #1a0808 0%, #3a1010 100%); }
+
+  .portfolio-visual {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+  /* Each item gets a unique abstract scene */
+  .portfolio-visual::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .portfolio-item:nth-child(1) .portfolio-visual { background: linear-gradient(160deg, #040e1a 0%, #0d2535 35%, #061520 70%, #010810 100%); }
+  .portfolio-item:nth-child(1) .portfolio-visual::before { background: radial-gradient(ellipse 60% 40% at 70% 30%, rgba(30,120,180,0.3) 0%, transparent 70%); }
+  .portfolio-item:nth-child(2) .portfolio-visual { background: linear-gradient(160deg, #120400 0%, #2d0f00 50%, #1a0800 100%); }
+  .portfolio-item:nth-child(2) .portfolio-visual::before { background: radial-gradient(ellipse 80% 50% at 50% 60%, rgba(200,80,10,0.25) 0%, transparent 70%); }
+  .portfolio-item:nth-child(3) .portfolio-visual { background: linear-gradient(160deg, #020d08 0%, #0a2214 100%); }
+  .portfolio-item:nth-child(3) .portfolio-visual::before { background: radial-gradient(ellipse 70% 60% at 40% 50%, rgba(20,100,50,0.3) 0%, transparent 70%); }
+  .portfolio-item:nth-child(4) .portfolio-visual { background: linear-gradient(160deg, #0d0c00 0%, #252200 100%); }
+  .portfolio-item:nth-child(4) .portfolio-visual::before { background: radial-gradient(ellipse 80% 80% at 50% 50%, rgba(180,150,10,0.25) 0%, transparent 70%); }
+  .portfolio-item:nth-child(5) .portfolio-visual { background: linear-gradient(160deg, #05050f 0%, #0f0f28 100%); }
+  .portfolio-item:nth-child(5) .portfolio-visual::before { background: radial-gradient(ellipse 70% 50% at 60% 40%, rgba(60,60,180,0.3) 0%, transparent 70%); }
+  .portfolio-item:nth-child(6) .portfolio-visual { background: linear-gradient(160deg, #0f0202 0%, #280808 100%); }
+  .portfolio-item:nth-child(6) .portfolio-visual::before { background: radial-gradient(ellipse 70% 50% at 40% 60%, rgba(180,30,30,0.2) 0%, transparent 70%); }
+
+  /* Horizon lines */
+  .portfolio-visual::after {
+    content: '';
+    position: absolute;
+    bottom: 35%;
+    left: 0; right: 0;
+    height: 1px;
+    background: rgba(255,255,255,0.06);
+  }
+
+  .portfolio-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(6,6,8,0.92) 0%, rgba(6,6,8,0.2) 50%, transparent 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 24px;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .portfolio-item:hover .portfolio-overlay { opacity: 1; }
+  .portfolio-item:hover .portfolio-visual::before { transform: scale(1.08); }
+
+  .portfolio-tag {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 6px;
+  }
+  .portfolio-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1px;
+    color: var(--white);
+  }
+  .portfolio-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 56px; height: 56px;
+    border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(232,82,10,0.3);
+    backdrop-filter: blur(4px);
+    transition: all 0.3s;
+    opacity: 0;
+  }
+  .portfolio-item:hover .portfolio-play { opacity: 1; }
+  .portfolio-play svg { margin-left: 4px; }
+
+  /* Scenic elements in each cell */
+  .scene-mountain {
+    position: absolute;
+    bottom: 30%;
+    left: 0; right: 0;
+    height: 120px;
+    background: linear-gradient(to top, rgba(15,50,80,0.8) 0%, transparent 100%);
+    clip-path: polygon(0% 100%, 15% 30%, 30% 70%, 50% 10%, 70% 60%, 85% 20%, 100% 50%, 100% 100%);
+  }
+  .scene-city {
+    position: absolute;
+    bottom: 30%;
+    left: 0; right: 0;
+    height: 80px;
+    background: rgba(20,10,5,0.9);
+    clip-path: polygon(0 100%, 0 60%, 5% 60%, 5% 40%, 8% 40%, 8% 55%, 12% 55%, 12% 25%, 15% 25%, 15% 55%, 20% 55%, 20% 40%, 25% 40%, 25% 30%, 28% 30%, 28% 50%, 35% 50%, 35% 20%, 38% 20%, 38% 50%, 42% 50%, 42% 35%, 48% 35%, 48% 45%, 55% 45%, 55% 15%, 58% 15%, 58% 50%, 65% 50%, 65% 35%, 68% 35%, 68% 50%, 75% 50%, 75% 30%, 80% 30%, 80% 50%, 85% 50%, 85% 40%, 90% 40%, 90% 55%, 95% 55%, 95% 45%, 100% 45%, 100% 100%);
+  }
+  .scene-water {
+    position: absolute;
+    bottom: 25%;
+    left: 0; right: 0;
+    height: 60px;
+    background: linear-gradient(to bottom, rgba(10,40,80,0.6) 0%, rgba(5,20,50,0.8) 100%);
+  }
+  .scene-forest {
+    position: absolute;
+    bottom: 30%;
+    left: 0; right: 0;
+    height: 100px;
+    background: linear-gradient(to top, rgba(5,25,10,0.9) 0%, transparent 100%);
+    clip-path: polygon(0 100%, 0 50%, 4% 70%, 8% 30%, 12% 60%, 18% 20%, 24% 55%, 30% 35%, 36% 65%, 42% 25%, 48% 55%, 55% 40%, 62% 60%, 68% 30%, 74% 55%, 80% 25%, 86% 50%, 92% 35%, 96% 55%, 100% 40%, 100% 100%);
+  }
+
+  /* SERVICES */
+  #services {
+    padding: 100px 48px;
+    background: var(--gray);
+  }
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--gray2);
+  }
+  .service-card {
+    background: var(--gray);
+    padding: 48px 40px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.4s;
+  }
+  .service-card:hover { background: #222228; }
+  .service-card::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0; height: 2px;
+    background: var(--orange);
+    transition: width 0.5s;
+  }
+  .service-card:hover::before { width: 100%; }
+  .service-icon {
+    font-size: 40px;
+    margin-bottom: 24px;
+    display: block;
+  }
+  .service-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 80px;
+    color: rgba(232,82,10,0.08);
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    line-height: 1;
+    transition: color 0.4s;
+  }
+  .service-card:hover .service-num { color: rgba(232,82,10,0.15); }
+  .service-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 1px;
+    color: var(--white);
+    margin-bottom: 12px;
+  }
+  .service-desc {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text-muted);
+    margin-bottom: 28px;
+  }
+  .service-link {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--orange);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: gap 0.3s;
+  }
+  .service-link:hover { gap: 16px; }
+
+  /* ABOUT */
+  #about {
+    padding: 120px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+  .about-visual {
+    position: relative;
+    aspect-ratio: 4/5;
+  }
+  .about-img-main {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(160deg, #050d18 0%, #102035 40%, #05101a 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .about-img-main::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% 40%, rgba(20,80,140,0.25) 0%, transparent 70%);
+  }
+  /* Drone silhouette in about */
+  .about-drone-scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .about-frame {
+    position: absolute;
+    top: -16px; right: -16px;
+    width: 60%;
+    height: 60%;
+    border: 1px solid var(--orange);
+  }
+  .about-badge {
+    position: absolute;
+    bottom: -24px;
+    left: -24px;
+    background: var(--orange);
+    color: var(--black);
+    padding: 24px 32px;
+  }
+  .about-badge-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    line-height: 1;
+  }
+  .about-badge-text {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .about-content {}
+  .about-text {
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--cream);
+    margin-bottom: 20px;
+  }
+  .about-text em { color: var(--orange); font-style: normal; }
+  .about-skills {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 40px;
+  }
+  .skill-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .skill-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--cream);
+    min-width: 140px;
+  }
+  .skill-bar {
+    flex: 1;
+    height: 2px;
+    background: var(--gray2);
+    position: relative;
+  }
+  .skill-fill {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: var(--orange);
+    width: 0;
+    transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .skill-fill.visible { width: var(--w); }
+  .skill-pct {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--text-muted);
+    min-width: 40px;
+    text-align: right;
+  }
+
+  /* GEAR */
+  #gear {
+    padding: 100px 48px;
+    background: var(--black);
+    border-top: 1px solid var(--gray2);
+  }
+  .gear-list {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--gray2);
+    margin-top: 60px;
+  }
+  .gear-card {
+    background: var(--black);
+    padding: 36px 32px;
+    transition: background 0.3s;
+  }
+  .gear-card:hover { background: var(--gray); }
+  .gear-icon {
+    font-size: 36px;
+    margin-bottom: 16px;
+    display: block;
+  }
+  .gear-model {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1px;
+    color: var(--white);
+    margin-bottom: 4px;
+  }
+  .gear-type {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 16px;
+  }
+  .gear-specs {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .gear-spec {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--gray2);
+    padding-bottom: 8px;
+  }
+  .gear-spec span:last-child { color: var(--cream); }
+
+  /* TESTIMONIALS */
+  #testimonials {
+    padding: 100px 48px;
+    background: var(--gray);
+    overflow: hidden;
+  }
+  .testimonials-track {
+    display: flex;
+    gap: 24px;
+    margin-top: 60px;
+    animation: scrollTrack 30s linear infinite;
+    width: max-content;
+  }
+  .testimonials-track:hover { animation-play-state: paused; }
+  @keyframes scrollTrack {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .testimonial-card {
+    background: var(--black);
+    border: 1px solid var(--gray2);
+    padding: 40px;
+    width: 380px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .testimonial-card::before {
+    content: '"';
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 120px;
+    color: var(--orange);
+    opacity: 0.15;
+    position: absolute;
+    top: -10px; left: 20px;
+    line-height: 1;
+  }
+  .testimonial-text {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--cream);
+    font-style: italic;
+    margin-bottom: 24px;
+    position: relative;
+    z-index: 1;
+  }
+  .testimonial-author {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .author-avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--gray2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--orange);
+  }
+  .author-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: var(--white);
+    text-transform: uppercase;
+  }
+  .author-role {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .stars { color: var(--orange); font-size: 12px; margin-bottom: 16px; }
+
+  /* CONTACT */
+  #contact {
+    padding: 120px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+  .contact-info {}
+  .contact-tagline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 0.95;
+    margin-top: 24px;
+    color: var(--white);
+  }
+  .contact-tagline span { color: var(--orange); }
+  .contact-details {
+    margin-top: 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .contact-row {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--gray2);
+  }
+  .contact-icon {
+    font-size: 20px;
+    width: 44px;
+    height: 44px;
+    background: var(--gray);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .contact-row-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .contact-row-val {
+    font-size: 15px;
+    color: var(--cream);
+  }
+
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .form-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .form-input, .form-select, .form-textarea {
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color 0.3s;
+    cursor: none;
+    appearance: none;
+    width: 100%;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--orange);
+  }
+  .form-textarea { resize: vertical; min-height: 120px; }
+  .form-submit {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--black);
+    background: var(--orange);
+    border: none;
+    padding: 18px 40px;
+    cursor: none;
+    transition: background 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    align-self: flex-start;
+  }
+  .form-submit:hover { background: var(--white); }
+
+  /* FOOTER */
+  footer {
+    background: var(--gray);
+    border-top: 1px solid var(--gray2);
+    padding: 40px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 4px;
+    color: var(--white);
+  }
+  .footer-logo span { color: var(--orange); }
+  .footer-copy {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .footer-social {
+    display: flex;
+    gap: 16px;
+  }
+  .social-link {
+    width: 36px; height: 36px;
+    border: 1px solid var(--gray2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 14px;
+    transition: all 0.3s;
+  }
+  .social-link:hover { border-color: var(--orange); color: var(--orange); }
+
+  /* REVEAL ANIMATION */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s, transform 0.8s;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* VIDEO MODAL */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .modal.open { opacity: 1; pointer-events: all; }
+  .modal-inner {
+    position: relative;
+    width: 80vw;
+    max-width: 1000px;
+    aspect-ratio: 16/9;
+    background: var(--gray);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-close {
+    position: absolute;
+    top: -48px; right: 0;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--cream);
+    cursor: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: none;
+  }
+  .modal-close:hover { color: var(--orange); }
+  .modal-placeholder {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+  }
+
+  /* ========== ADMIN PANEL ========== */
+  #adminBtn {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    z-index: 500;
+    width: 52px; height: 52px;
+    background: var(--orange);
+    border: none;
+    border-radius: 50%;
+    cursor: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 24px rgba(232,82,10,0.4);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  #adminBtn:hover { transform: scale(1.1); box-shadow: 0 6px 32px rgba(232,82,10,0.6); }
+
+  /* Login overlay */
+  #adminLogin {
+    position: fixed;
+    inset: 0;
+    background: rgba(6,6,8,0.97);
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  #adminLogin.open { opacity: 1; pointer-events: all; }
+  .login-box {
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    padding: 56px 48px;
+    width: 100%;
+    max-width: 420px;
+    position: relative;
+  }
+  .login-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 60px; height: 2px;
+    background: var(--orange);
+  }
+  .login-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 2px;
+    color: var(--white);
+    margin-bottom: 8px;
+  }
+  .login-sub {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 36px;
+  }
+  .login-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .login-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .login-input {
+    background: var(--black);
+    border: 1px solid var(--gray2);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    font-size: 15px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.3s;
+    width: 100%;
+    cursor: none;
+  }
+  .login-input:focus { border-color: var(--orange); }
+  .login-err {
+    font-size: 13px;
+    color: #e84a4a;
+    min-height: 20px;
+    margin-bottom: 8px;
+  }
+  .login-btn {
+    width: 100%;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--black);
+    background: var(--orange);
+    border: none;
+    padding: 16px;
+    cursor: none;
+    transition: background 0.3s;
+    margin-top: 8px;
+  }
+  .login-btn:hover { background: var(--white); }
+  .login-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 18px;
+    cursor: none;
+    transition: color 0.2s;
+    line-height: 1;
+    padding: 4px 8px;
+  }
+  .login-close:hover { color: var(--white); }
+
+  /* Admin panel drawer */
+  #adminPanel {
+    position: fixed;
+    top: 0; right: -100%;
+    width: min(680px, 100vw);
+    height: 100vh;
+    background: #0e0e12;
+    border-left: 1px solid var(--gray2);
+    z-index: 800;
+    display: flex;
+    flex-direction: column;
+    transition: right 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow: hidden;
+  }
+  #adminPanel.open { right: 0; }
+  .adm-header {
+    padding: 28px 32px 24px;
+    border-bottom: 1px solid var(--gray2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    background: var(--gray);
+  }
+  .adm-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 2px;
+    color: var(--white);
+  }
+  .adm-title span { color: var(--orange); }
+  .adm-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .adm-close {
+    background: none;
+    border: 1px solid var(--gray2);
+    color: var(--cream);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    cursor: none;
+    transition: all 0.2s;
+  }
+  .adm-close:hover { border-color: var(--orange); color: var(--orange); }
+  .adm-logout {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: none;
+    transition: color 0.2s;
+  }
+  .adm-logout:hover { color: #e84a4a; }
+
+  /* Tabs */
+  .adm-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--gray2);
+    flex-shrink: 0;
+    background: var(--gray);
+  }
+  .adm-tab {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 14px 24px;
+    cursor: none;
+    transition: all 0.2s;
+    margin-bottom: -1px;
+  }
+  .adm-tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+  .adm-tab:hover:not(.active) { color: var(--cream); }
+
+  .adm-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 32px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gray2) transparent;
+  }
+  .adm-body::-webkit-scrollbar { width: 4px; }
+  .adm-body::-webkit-scrollbar-thumb { background: var(--gray2); border-radius: 2px; }
+
+  .adm-pane { display: none; }
+  .adm-pane.active { display: block; }
+
+  /* Section label */
+  .adm-section-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--gray2);
+  }
+
+  /* Project cards list */
+  .adm-projects-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .adm-project-card {
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: border-color 0.2s;
+  }
+  .adm-project-card:hover { border-color: rgba(232,82,10,0.3); }
+  .adm-proj-color {
+    width: 40px; height: 40px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .adm-proj-info { flex: 1; min-width: 0; }
+  .adm-proj-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 1px;
+    color: var(--white);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .adm-proj-meta {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    text-transform: uppercase;
+  }
+  .adm-proj-btns {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .adm-btn-icon {
+    width: 32px; height: 32px;
+    background: none;
+    border: 1px solid var(--gray2);
+    color: var(--text-muted);
+    font-size: 14px;
+    cursor: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .adm-btn-icon:hover { border-color: var(--orange); color: var(--orange); }
+  .adm-btn-icon.del:hover { border-color: #e84a4a; color: #e84a4a; }
+
+  /* Add form */
+  .adm-add-form {
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    padding: 24px;
+    margin-top: 8px;
+  }
+  .adm-form-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: var(--white);
+    margin-bottom: 20px;
+  }
+  .adm-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .adm-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .adm-field:last-child { margin-bottom: 0; }
+  .adm-lbl {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .adm-inp, .adm-sel, .adm-ta {
+    background: var(--black);
+    border: 1px solid var(--gray2);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+    cursor: none;
+    appearance: none;
+  }
+  .adm-inp:focus, .adm-sel:focus, .adm-ta:focus { border-color: var(--orange); }
+  .adm-ta { resize: vertical; min-height: 80px; }
+  .adm-submit {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--black);
+    background: var(--orange);
+    border: none;
+    padding: 12px 28px;
+    cursor: none;
+    transition: background 0.2s;
+    margin-top: 20px;
+  }
+  .adm-submit:hover { background: var(--white); }
+  .adm-cancel {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--gray2);
+    padding: 11px 20px;
+    cursor: none;
+    transition: all 0.2s;
+    margin-top: 20px;
+    margin-left: 10px;
+  }
+  .adm-cancel:hover { color: var(--cream); border-color: var(--cream); }
+
+  .adm-add-trigger {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--orange);
+    background: none;
+    border: 1px dashed rgba(232,82,10,0.4);
+    padding: 14px 24px;
+    cursor: none;
+    transition: all 0.2s;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .adm-add-trigger:hover { border-color: var(--orange); background: rgba(232,82,10,0.05); }
+
+  /* Settings pane */
+  .adm-settings-group {
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .adm-settings-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 1px;
+    color: var(--white);
+    margin-bottom: 18px;
+  }
+  .adm-save-settings {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--black);
+    background: var(--orange);
+    border: none;
+    padding: 12px 28px;
+    cursor: none;
+    transition: background 0.2s;
+    margin-top: 8px;
+  }
+  .adm-save-settings:hover { background: var(--white); }
+
+  /* Toast */
+  .adm-toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--gray);
+    border: 1px solid var(--orange);
+    color: var(--white);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    padding: 14px 28px;
+    z-index: 1000;
+    transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+    white-space: nowrap;
+  }
+  .adm-toast.show { transform: translateX(-50%) translateY(0); }
+  .adm-toast.success { border-color: #3ab36e; }
+  .adm-toast.error { border-color: #e84a4a; }
+
+  /* Toggle switch */
+  .adm-toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gray2);
+  }
+  .adm-toggle-row:last-child { border-bottom: none; }
+  .adm-toggle-label {
+    font-size: 14px;
+    color: var(--cream);
+  }
+  .adm-toggle-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .toggle {
+    position: relative;
+    width: 42px; height: 24px;
+    flex-shrink: 0;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--gray2);
+    border-radius: 24px;
+    cursor: none;
+    transition: background 0.3s;
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    left: 3px; top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.3s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--orange); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+  /* Requests pane */
+  .adm-req-card {
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    border-left: 3px solid var(--orange);
+    padding: 18px 20px;
+    margin-bottom: 10px;
+  }
+  .adm-req-card.new { border-left-color: #3ab36e; }
+  .adm-req-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .adm-req-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 15px;
+    letter-spacing: 1px;
+    color: var(--white);
+    text-transform: uppercase;
+  }
+  .adm-req-badge {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    background: rgba(58,179,110,0.15);
+    color: #3ab36e;
+    border: 1px solid rgba(58,179,110,0.3);
+  }
+  .adm-req-badge.old {
+    background: rgba(107,107,114,0.15);
+    color: var(--text-muted);
+    border-color: var(--gray2);
+  }
+  .adm-req-detail {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .adm-req-detail strong { color: var(--cream); }
+
+  @media (max-width: 900px) {
+    nav { padding: 20px 24px; }
+    .nav-links { display: none; }
+    .hero-content { padding: 0 24px 60px; }
+    .hero-drone, .hero-scan { display: none; }
+    #portfolio { padding: 60px 24px; }
+    .portfolio-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: 200px; }
+    .portfolio-item:nth-child(n) { grid-column: auto; grid-row: auto; }
+    .services-grid { grid-template-columns: 1fr; }
+    #about { grid-template-columns: 1fr; padding: 60px 24px; }
+    .gear-list { grid-template-columns: 1fr 1fr; }
+    #contact { grid-template-columns: 1fr; padding: 60px 24px; }
+    .form-row { grid-template-columns: 1fr; }
+    .stats-bar { flex-wrap: wrap; gap: 20px; }
+    footer { flex-direction: column; gap: 20px; text-align: center; }
+    #services, #gear, #testimonials { padding: 60px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">AERO<span>VID</span></a>
+  <ul class="nav-links">
+    <li><a href="#portfolio">Портфоліо</a></li>
+    <li><a href="#services">Послуги</a></li>
+    <li><a href="#about">Про мене</a></li>
+    <li><a href="#gear">Обладнання</a></li>
+    <li><a href="#contact">Контакт</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta">Замовити зйомку</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+
+  <!-- Drone SVG illustration -->
+  <svg class="hero-drone" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Arms -->
+    <line x1="160" y1="160" x2="60" y2="100" stroke="#e8520a" stroke-width="2" opacity="0.7"/>
+    <line x1="160" y1="160" x2="260" y2="100" stroke="#e8520a" stroke-width="2" opacity="0.7"/>
+    <line x1="160" y1="160" x2="60" y2="220" stroke="#e8520a" stroke-width="2" opacity="0.7"/>
+    <line x1="160" y1="160" x2="260" y2="220" stroke="#e8520a" stroke-width="2" opacity="0.7"/>
+    <!-- Motors -->
+    <circle cx="60" cy="100" r="20" stroke="#e8520a" stroke-width="1.5" fill="rgba(232,82,10,0.08)"/>
+    <circle cx="260" cy="100" r="20" stroke="#e8520a" stroke-width="1.5" fill="rgba(232,82,10,0.08)"/>
+    <circle cx="60" cy="220" r="20" stroke="#e8520a" stroke-width="1.5" fill="rgba(232,82,10,0.08)"/>
+    <circle cx="260" cy="220" r="20" stroke="#e8520a" stroke-width="1.5" fill="rgba(232,82,10,0.08)"/>
+    <!-- Props -->
+    <ellipse cx="60" cy="100" rx="28" ry="4" stroke="rgba(232,82,10,0.4)" stroke-width="1" fill="none" transform="rotate(-20 60 100)"/>
+    <ellipse cx="260" cy="100" rx="28" ry="4" stroke="rgba(232,82,10,0.4)" stroke-width="1" fill="none" transform="rotate(20 260 100)"/>
+    <ellipse cx="60" cy="220" rx="28" ry="4" stroke="rgba(232,82,10,0.4)" stroke-width="1" fill="none" transform="rotate(20 60 220)"/>
+    <ellipse cx="260" cy="220" rx="28" ry="4" stroke="rgba(232,82,10,0.4)" stroke-width="1" fill="none" transform="rotate(-20 260 220)"/>
+    <!-- Body -->
+    <rect x="130" y="140" width="60" height="40" rx="6" fill="rgba(232,82,10,0.15)" stroke="#e8520a" stroke-width="1.5"/>
+    <!-- Camera gimbal -->
+    <circle cx="160" cy="188" r="14" fill="rgba(232,82,10,0.12)" stroke="#e8520a" stroke-width="1.5"/>
+    <circle cx="160" cy="188" r="6" fill="rgba(232,82,10,0.3)" stroke="#e8520a" stroke-width="1"/>
+    <!-- LED dots -->
+    <circle cx="138" cy="152" r="3" fill="#e8520a" opacity="0.8"/>
+    <circle cx="182" cy="152" r="3" fill="#e8520a" opacity="0.8"/>
+    <!-- Signal lines -->
+    <path d="M160 135 Q160 110 160 100" stroke="rgba(232,82,10,0.3)" stroke-width="1" stroke-dasharray="4 4"/>
+  </svg>
+
+  <div class="hero-scan"></div>
+
+  <div class="hero-content">
+    <div class="hero-label">▸ Аеро кінематографія</div>
+    <h1 class="hero-title">
+      ВИЩЕ<br>
+      <span class="line2">ГОРИЗОН<span class="accent">Т</span>У</span>
+    </h1>
+    <p class="hero-sub">Знімаю те, що неможливо побачити з землі. Комерційна та кінематографічна дронова зйомка по всій Україні.</p>
+    <div class="hero-actions">
+      <a href="#portfolio" class="btn-primary">Переглянути роботи</a>
+      <a href="#contact" class="btn-ghost">Зв'язатися</a>
+    </div>
+  </div>
+
+  <div class="hero-scroll">Прокрутити</div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-number" data-count="247">0</div>
+    <div class="stat-label">Завершених проектів</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-number" data-count="6">0</div>
+    <div class="stat-label">Років досвіду</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-number" data-count="18">0</div>
+    <div class="stat-label">Регіонів України</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-number" data-count="99">0</div>
+    <div class="stat-label">% задоволених клієнтів</div>
+  </div>
+</div>
+
+<!-- PORTFOLIO -->
+<section id="portfolio">
+  <div class="section-header reveal">
+    <div class="section-num">01</div>
+    <div class="section-info">
+      <div class="section-label">Вибрані роботи</div>
+      <div class="section-title">Портфоліо</div>
+    </div>
+  </div>
+
+  <div class="portfolio-filter reveal">
+    <button class="filter-btn active">Усі роботи</button>
+    <button class="filter-btn">Нерухомість</button>
+    <button class="filter-btn">Заходи</button>
+    <button class="filter-btn">Туризм</button>
+    <button class="filter-btn">Кіно</button>
+    <button class="filter-btn">Реклама</button>
+  </div>
+
+  <div class="portfolio-grid reveal">
+    <!-- Item 1 -->
+    <div class="portfolio-item">
+      <div class="portfolio-visual">
+        <div class="scene-mountain"></div>
+        <!-- Stars -->
+        <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+          <circle cx="30" cy="40" r="1" fill="white" opacity="0.6"/>
+          <circle cx="80" cy="20" r="0.8" fill="white" opacity="0.5"/>
+          <circle cx="150" cy="60" r="1.2" fill="white" opacity="0.7"/>
+          <circle cx="220" cy="30" r="0.8" fill="white" opacity="0.4"/>
+          <circle cx="300" cy="50" r="1" fill="white" opacity="0.6"/>
+          <circle cx="370" cy="15" r="0.8" fill="white" opacity="0.5"/>
+          <circle cx="100" cy="80" r="0.6" fill="white" opacity="0.4"/>
+          <circle cx="260" cy="70" r="1" fill="white" opacity="0.6"/>
+        </svg>
+        <!-- Moon -->
+        <svg style="position:absolute;top:15%;right:20%;width:40px;height:40px" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="12" fill="rgba(220,210,180,0.7)"/>
+          <circle cx="26" cy="16" r="10" fill="rgba(5,13,25,0.95)"/>
+        </svg>
+      </div>
+      <div class="portfolio-overlay">
+        <div class="portfolio-tag">Туризм / Природа</div>
+        <div class="portfolio-name">Карпатські вершини</div>
+      </div>
+      <div class="portfolio-play">
+        <svg width="16" height="18" viewBox="0 0 16 18" fill="white"><path d="M0 0L16 9L0 18V0Z"/></svg>
+      </div>
+    </div>
+
+    <!-- Item 2 -->
+    <div class="portfolio-item">
+      <div class="portfolio-visual">
+        <div class="scene-city"></div>
+        <!-- City glow -->
+        <div style="position:absolute;bottom:28%;left:0;right:0;height:60px;background:linear-gradient(to top,rgba(255,100,20,0.15),transparent);"></div>
+        <!-- Windows -->
+        <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice">
+          <rect x="38" y="75" width="3" height="4" fill="rgba(255,200,100,0.8)"/>
+          <rect x="45" y="65" width="3" height="4" fill="rgba(255,200,100,0.6)"/>
+          <rect x="100" y="60" width="4" height="5" fill="rgba(255,200,100,0.9)"/>
+          <rect x="110" y="72" width="3" height="4" fill="rgba(255,200,100,0.7)"/>
+          <rect x="175" y="50" width="4" height="5" fill="rgba(255,200,100,0.8)"/>
+          <rect x="185" y="62" width="3" height="4" fill="rgba(255,200,100,0.6)"/>
+          <rect x="240" y="68" width="3" height="4" fill="rgba(255,200,100,0.9)"/>
+          <rect x="250" y="55" width="4" height="5" fill="rgba(255,200,100,0.7)"/>
+        </svg>
+      </div>
+      <div class="portfolio-overlay">
+        <div class="portfolio-tag">Реклама</div>
+        <div class="portfolio-name">Нічний Київ</div>
+      </div>
+      <div class="portfolio-play">
+        <svg width="16" height="18" viewBox="0 0 16 18" fill="white"><path d="M0 0L16 9L0 18V0Z"/></svg>
+      </div>
+    </div>
+
+    <!-- Item 3 -->
+    <div class="portfolio-item">
+      <div class="portfolio-visual">
+        <div class="scene-forest"></div>
+        <!-- Sun rays -->
+        <div style="position:absolute;top:10%;left:50%;transform:translateX(-50%);width:60px;height:60px;background:radial-gradient(circle,rgba(255,200,80,0.4) 0%,transparent 70%);border-radius:50%;"></div>
+      </div>
+      <div class="portfolio-overlay">
+        <div class="portfolio-tag">Туризм</div>
+        <div class="portfolio-name">Буковина</div>
+      </div>
+      <div class="portfolio-play">
+        <svg width="14" height="16" viewBox="0 0 16 18" fill="white"><path d="M0 0L16 9L0 18V0Z"/></svg>
+      </div>
+    </div>
+
+    <!-- Item 4 -->
+    <div class="portfolio-item">
+      <div class="portfolio-visual">
+        <!-- Aerial beach -->
+        <div style="position:absolute;bottom:20%;left:0;right:0;height:50%;background:linear-gradient(to bottom,rgba(15,100,140,0.5),rgba(5,60,100,0.8));"></div>
+        <div style="position:absolute;bottom:18%;left:0;right:0;height:4%;background:rgba(200,180,140,0.7);"></div>
+      </div>
+      <div class="portfolio-overlay">
+        <div class="portfolio-tag">Нерухомість</div>
+        <div class="portfolio-name">Одеса — Узбережжя</div>
+      </div>
+      <div class="portfolio-play">
+        <svg width="14" height="16" viewBox="0 0 16 18" fill="white"><path d="M0 0L16 9L0 18V0Z"/></svg>
+      </div>
+    </div>
+
+    <!-- Item 5 -->
+    <div class="portfolio-item">
+      <div class="portfolio-visual">
+        <!-- Festival lights -->
+        <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">
+          <circle cx="100" cy="80" r="40" fill="none" stroke="rgba(255,100,50,0.2)" stroke-width="1"/>
+          <circle cx="100" cy="80" r="25" fill="none" stroke="rgba(255,150,80,0.3)" stroke-width="1"/>
+          <!-- Stage crowd -->
+          <rect x="0" y="150" width="200" height="50" fill="rgba(5,5,20,0.9)"/>
+          <circle cx="30" cy="150" r="3" fill="rgba(100,80,200,0.5)"/>
+          <circle cx="70" cy="148" r="3" fill="rgba(80,100,200,0.5)"/>
+          <circle cx="110" cy="151" r="3" fill="rgba(100,80,200,0.5)"/>
+          <circle cx="150" cy="149" r="3" fill="rgba(80,100,200,0.5)"/>
+          <circle cx="185" cy="150" r="3" fill="rgba(100,80,200,0.5)"/>
+          <!-- Stage lights -->
+          <path d="M100 80 L40 170" stroke="rgba(255,150,80,0.15)" stroke-width="20"/>
+          <path d="M100 80 L160 170" stroke="rgba(100,100,255,0.15)" stroke-width="20"/>
+        </svg>
+      </div>
+      <div class="portfolio-overlay">
+        <div class="portfolio-tag">Заходи</div>
+        <div class="portfolio-name">Фестиваль Atlas</div>
+      </div>
+      <div class="portfolio-play">
+        <svg width="14" height="16" viewBox="0 0 16 18" fill="white"><path d="M0 0L16 9L0 18V0Z"/></svg>
+      </div>
+    </div>
+
+    <!-- Item 6 -->
+    <div class="portfolio-item">
+      <div class="portfolio-visual">
+        <!-- Dramatic sunset -->
+        <div style="position:absolute;inset:0;background:linear-gradient(to bottom, #0d0302 0%, #3a0e04 30%, #1a0502 100%);"></div>
+        <div style="position:absolute;bottom:30%;left:0;right:0;height:2px;background:rgba(255,100,30,0.4);box-shadow:0 0 30px rgba(255,80,20,0.3);"></div>
+        <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice">
+          <!-- Sun -->
+          <circle cx="300" cy="72" r="20" fill="rgba(255,160,60,0.9)"/>
+          <circle cx="300" cy="72" r="35" fill="rgba(255,120,40,0.2)"/>
+          <circle cx="300" cy="72" r="55" fill="rgba(255,80,20,0.1)"/>
+          <!-- Horizon reflection -->
+          <rect x="240" y="74" width="120" height="2" fill="rgba(255,160,60,0.7)"/>
+          <!-- Landscape silhouette -->
+          <path d="M0 170 Q100 120 200 150 Q300 110 400 140 Q500 125 600 145 L600 240 L0 240Z" fill="rgba(15,5,2,0.95)"/>
+        </svg>
+      </div>
+      <div class="portfolio-overlay">
+        <div class="portfolio-tag">Кіно</div>
+        <div class="portfolio-name">Степовий захід — Херсон</div>
+      </div>
+      <div class="portfolio-play">
+        <svg width="16" height="18" viewBox="0 0 16 18" fill="white"><path d="M0 0L16 9L0 18V0Z"/></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div style="padding:0">
+    <div class="section-header reveal">
+      <div class="section-num">02</div>
+      <div class="section-info">
+        <div class="section-label">Що я пропоную</div>
+        <div class="section-title">Послуги</div>
+      </div>
+    </div>
+    <div class="services-grid reveal">
+      <div class="service-card">
+        <span class="service-num">01</span>
+        <span class="service-icon">🏙️</span>
+        <div class="service-name">Нерухомість та архітектура</div>
+        <p class="service-desc">Презентаційні аерофото та відео для продажу нерухомості, забудовників та архітектурних бюро. Знімаємо будь-які об'єкти — від котеджів до комерційних комплексів.</p>
+        <a href="#contact" class="service-link">Дізнатися більше →</a>
+      </div>
+      <div class="service-card">
+        <span class="service-num">02</span>
+        <span class="service-icon">🎬</span>
+        <div class="service-name">Кіно та реклама</div>
+        <p class="service-desc">Кінематографічні дронові кадри для рекламних роликів, кліпів, документальних та художніх фільмів. Досвід роботи з великими брендами та продакшн-студіями.</p>
+        <a href="#contact" class="service-link">Дізнатися більше →</a>
+      </div>
+      <div class="service-card">
+        <span class="service-num">03</span>
+        <span class="service-icon">🎪</span>
+        <div class="service-name">Заходи та фестивалі</div>
+        <p class="service-desc">Зйомка конференцій, концертів, весіль та корпоративних заходів з висоти. Унікальний кут огляду, що вражає глядачів та клієнтів.</p>
+        <a href="#contact" class="service-link">Дізнатися більше →</a>
+      </div>
+      <div class="service-card">
+        <span class="service-num">04</span>
+        <span class="service-icon">🗺️</span>
+        <div class="service-name">Туризм і географія</div>
+        <p class="service-desc">Аеровідеографія туристичних локацій, природних парків та маршрутів. Ідеально для туристичних агенцій, краєзнавчих проектів та соцмереж.</p>
+        <a href="#contact" class="service-link">Дізнатися більше →</a>
+      </div>
+      <div class="service-card">
+        <span class="service-num">05</span>
+        <span class="service-icon">🏗️</span>
+        <div class="service-name">Будівельний моніторинг</div>
+        <p class="service-desc">Регулярна документація будівельного процесу — від котловану до здачі об'єкту. Timelapse, 3D-моделювання та аналіз прогресу для замовників.</p>
+        <a href="#contact" class="service-link">Дізнатися більше →</a>
+      </div>
+      <div class="service-card">
+        <span class="service-num">06</span>
+        <span class="service-icon">🌿</span>
+        <div class="service-name">Сільське господарство</div>
+        <p class="service-desc">Агромоніторинг полів, оцінка стану посівів та зрошення. Мультиспектральна зйомка для точного землеробства та агробізнесу.</p>
+        <a href="#contact" class="service-link">Дізнатися більше →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-visual reveal">
+    <div class="about-img-main">
+      <div class="about-drone-scene">
+        <!-- Atmospheric aerial scene illustration -->
+        <svg viewBox="0 0 400 500" style="width:100%;height:100%;position:absolute;inset:0" preserveAspectRatio="xMidYMid slice">
+          <!-- Sky gradient -->
+          <defs>
+            <radialGradient id="skyGrad" cx="50%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#1a3a5a" stop-opacity="0.8"/>
+              <stop offset="100%" stop-color="#050d18" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="400" height="500" fill="url(#skyGrad)"/>
+          <!-- Horizon landscape -->
+          <path d="M0 340 Q60 280 130 310 Q200 270 270 300 Q330 280 400 295 L400 500 L0 500Z" fill="rgba(5,15,30,0.9)"/>
+          <path d="M0 360 Q80 340 160 350 Q240 330 320 345 Q360 340 400 350 L400 500 L0 500Z" fill="rgba(3,10,20,0.95)"/>
+          <!-- Water reflection -->
+          <rect x="0" y="360" width="400" height="30" fill="rgba(10,40,80,0.3)"/>
+          <!-- Clouds -->
+          <ellipse cx="120" cy="120" rx="80" ry="20" fill="rgba(30,70,120,0.2)"/>
+          <ellipse cx="280" cy="80" rx="60" ry="15" fill="rgba(30,70,120,0.15)"/>
+          <ellipse cx="200" cy="160" rx="100" ry="18" fill="rgba(30,70,120,0.1)"/>
+          <!-- Stars -->
+          <circle cx="50" cy="30" r="1" fill="white" opacity="0.7"/>
+          <circle cx="180" cy="50" r="0.8" fill="white" opacity="0.6"/>
+          <circle cx="320" cy="20" r="1.2" fill="white" opacity="0.8"/>
+          <circle cx="80" cy="90" r="0.8" fill="white" opacity="0.5"/>
+          <circle cx="350" cy="70" r="1" fill="white" opacity="0.7"/>
+          <!-- Moon -->
+          <circle cx="330" cy="60" r="18" fill="rgba(220,210,180,0.6)"/>
+          <circle cx="340" cy="54" r="14" fill="rgba(5,13,25,0.95)"/>
+          <!-- Drone -->
+          <g transform="translate(200,200)">
+            <line x1="0" y1="0" x2="-40" y2="-30" stroke="#e8520a" stroke-width="1.5" opacity="0.8"/>
+            <line x1="0" y1="0" x2="40" y2="-30" stroke="#e8520a" stroke-width="1.5" opacity="0.8"/>
+            <line x1="0" y1="0" x2="-40" y2="30" stroke="#e8520a" stroke-width="1.5" opacity="0.8"/>
+            <line x1="0" y1="0" x2="40" y2="30" stroke="#e8520a" stroke-width="1.5" opacity="0.8"/>
+            <circle cx="-40" cy="-30" r="12" stroke="#e8520a" stroke-width="1" fill="rgba(232,82,10,0.1)"/>
+            <circle cx="40" cy="-30" r="12" stroke="#e8520a" stroke-width="1" fill="rgba(232,82,10,0.1)"/>
+            <circle cx="-40" cy="30" r="12" stroke="#e8520a" stroke-width="1" fill="rgba(232,82,10,0.1)"/>
+            <circle cx="40" cy="30" r="12" stroke="#e8520a" stroke-width="1" fill="rgba(232,82,10,0.1)"/>
+            <rect x="-18" y="-10" width="36" height="22" rx="4" fill="rgba(232,82,10,0.2)" stroke="#e8520a" stroke-width="1"/>
+            <circle cx="0" cy="18" r="9" fill="rgba(232,82,10,0.15)" stroke="#e8520a" stroke-width="1"/>
+            <circle cx="0" cy="18" r="4" fill="rgba(232,82,10,0.4)"/>
+            <!-- Glow -->
+            <circle cx="-12" cy="-2" r="2" fill="#e8520a" opacity="0.9"/>
+            <circle cx="12" cy="-2" r="2" fill="#e8520a" opacity="0.9"/>
+          </g>
+          <!-- Camera beam -->
+          <path d="M200 218 L160 380 M200 218 L240 380" stroke="rgba(232,82,10,0.1)" stroke-width="30" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="about-frame"></div>
+    <div class="about-badge">
+      <div class="about-badge-num">6+</div>
+      <div class="about-badge-text">Років у небі</div>
+    </div>
+  </div>
+
+  <div class="about-content reveal">
+    <div class="section-label" style="font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--orange);margin-bottom:12px;">Про мене</div>
+    <div class="section-title" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(36px,5vw,52px);color:var(--white);margin-bottom:32px;">Максим Коваль<br><span style="color:var(--text-muted);font-size:0.6em">Дроновий оператор</span></div>
+    <p class="about-text">Більше шести років я знімаю Україну з висоти — <em>від Карпат до Азовського моря</em>. Починав з ентузіазму, зараз це моя професія та пристрасть.</p>
+    <p class="about-text">Маю сертифікат пілота БПЛА та всі необхідні дозволи. Працюю з <em>DJI Inspire 3, Mavic 3 Cine</em> та спеціалізованим обладнанням для нічних та фпв-зйомок.</p>
+    <p class="about-text">Кожен проект — це унікальна розповідь. Я не просто знімаю — я шукаю <em>той єдиний кадр</em>, що розповідає цілу історію.</p>
+
+    <div class="about-skills">
+      <div class="skill-row">
+        <div class="skill-name">Аерозйомка</div>
+        <div class="skill-bar"><div class="skill-fill" style="--w:96%"></div></div>
+        <div class="skill-pct">96</div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-name">Відеомонтаж</div>
+        <div class="skill-bar"><div class="skill-fill" style="--w:88%"></div></div>
+        <div class="skill-pct">88</div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-name">Кольорокорекція</div>
+        <div class="skill-bar"><div class="skill-fill" style="--w:85%"></div></div>
+        <div class="skill-pct">85</div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-name">FPV зйомка</div>
+        <div class="skill-bar"><div class="skill-fill" style="--w:78%"></div></div>
+        <div class="skill-pct">78</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GEAR -->
+<section id="gear">
+  <div class="section-header reveal">
+    <div class="section-num">03</div>
+    <div class="section-info">
+      <div class="section-label">Техніка</div>
+      <div class="section-title">Моє обладнання</div>
+    </div>
+  </div>
+  <div class="gear-list reveal">
+    <div class="gear-card">
+      <span class="gear-icon">🚁</span>
+      <div class="gear-model">DJI Inspire 3</div>
+      <div class="gear-type">Основний дрон</div>
+      <div class="gear-specs">
+        <div class="gear-spec"><span>Камера</span><span>Zenmuse X9-8K</span></div>
+        <div class="gear-spec"><span>Роздільність</span><span>8K / 75fps</span></div>
+        <div class="gear-spec"><span>Час польоту</span><span>28 хв</span></div>
+        <div class="gear-spec"><span>Макс. швидкість</span><span>94 км/г</span></div>
+      </div>
+    </div>
+    <div class="gear-card">
+      <span class="gear-icon">📡</span>
+      <div class="gear-model">DJI Mavic 3 Cine</div>
+      <div class="gear-type">Портативний</div>
+      <div class="gear-specs">
+        <div class="gear-spec"><span>Камера</span><span>Hasselblad L-Format</span></div>
+        <div class="gear-spec"><span>Роздільність</span><span>5.1K / 50fps</span></div>
+        <div class="gear-spec"><span>Час польоту</span><span>46 хв</span></div>
+        <div class="gear-spec"><span>Діафрагма</span><span>f/2.8 – f/11</span></div>
+      </div>
+    </div>
+    <div class="gear-card">
+      <span class="gear-icon">⚡</span>
+      <div class="gear-model">FPV Custom</div>
+      <div class="gear-type">Акробатична зйомка</div>
+      <div class="gear-specs">
+        <div class="gear-spec"><span>Камера</span><span>GoPro Hero 12</span></div>
+        <div class="gear-spec"><span>Роздільність</span><span>5.3K / 60fps</span></div>
+        <div class="gear-spec"><span>Макс. швидкість</span><span>180+ км/г</span></div>
+        <div class="gear-spec"><span>Стиль</span><span>Cinematic FPV</span></div>
+      </div>
+    </div>
+    <div class="gear-card">
+      <span class="gear-icon">🎚️</span>
+      <div class="gear-model">Post Production</div>
+      <div class="gear-type">Пост-продакшн</div>
+      <div class="gear-specs">
+        <div class="gear-spec"><span>Монтаж</span><span>DaVinci Resolve</span></div>
+        <div class="gear-spec"><span>Колір</span><span>Baselight / ACES</span></div>
+        <div class="gear-spec"><span>VFX</span><span>After Effects</span></div>
+        <div class="gear-spec"><span>Аудіо</span><span>Logic Pro X</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="section-header reveal">
+    <div class="section-num">04</div>
+    <div class="section-info">
+      <div class="section-label">Відгуки</div>
+      <div class="section-title">Що кажуть клієнти</div>
+    </div>
+  </div>
+  <div class="testimonials-track">
+    <!-- Set 1 -->
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-text">Максим повністю перевершив наші очікування. Відео нашої забудови виглядає кінематографічно — ми використовуємо його у всіх рекламних кампаніях вже рік.</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">АД</div>
+        <div>
+          <div class="author-name">Андрій Дмитренко</div>
+          <div class="author-role">CEO, Будівельна група «Аркада»</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-text">Знімали фестиваль Atlas Weekend — результат просто вражаючий. Кадри з дрона передають атмосферу так, як не може жодна наземна камера.</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">ОМ</div>
+        <div>
+          <div class="author-name">Олена Мельник</div>
+          <div class="author-role">Продюсер, Atlas Weekend</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-text">Рекламний ролик для нашого готелю зібрав понад 2 мільйони переглядів. Неймовірна якість картинки та повний професіоналізм на знімальному майданчику.</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">ВС</div>
+        <div>
+          <div class="author-name">Вікторія Сич</div>
+          <div class="author-role">Маркетинг-директор, Maristella Club</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-text">Для нашого документального фільму про Карпати Максим знайшов такі кути зйомки, що глядачі буквально не вірять, що це Україна. Абсолютно рекомендую!</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">ІП</div>
+        <div>
+          <div class="author-name">Ігор Панченко</div>
+          <div class="author-role">Режисер, Студія «Піксель»</div>
+        </div>
+      </div>
+    </div>
+    <!-- Duplicate for infinite scroll -->
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-text">Максим повністю перевершив наші очікування. Відео нашої забудови виглядає кінематографічно — ми використовуємо його у всіх рекламних кампаніях вже рік.</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">АД</div>
+        <div>
+          <div class="author-name">Андрій Дмитренко</div>
+          <div class="author-role">CEO, Будівельна група «Аркада»</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-text">Знімали фестиваль Atlas Weekend — результат просто вражаючий. Кадри з дрона передають атмосферу так, як не може жодна наземна камера.</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">ОМ</div>
+        <div>
+          <div class="author-name">Олена Мельник</div>
+          <div class="author-role">Продюсер, Atlas Weekend</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-text">Рекламний ролик для нашого готелю зібрав понад 2 мільйони переглядів. Неймовірна якість картинки та повний професіоналізм на знімальному майданчику.</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">ВС</div>
+        <div>
+          <div class="author-name">Вікторія Сич</div>
+          <div class="author-role">Маркетинг-директор, Maristella Club</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="stars">★★★★★</div>
+      <p class="testimonial-text">Для нашого документального фільму про Карпати Максим знайшов такі кути зйомки, що глядачі буквально не вірять, що це Україна. Абсолютно рекомендую!</p>
+      <div class="testimonial-author">
+        <div class="author-avatar">ІП</div>
+        <div>
+          <div class="author-name">Ігор Панченко</div>
+          <div class="author-role">Режисер, Студія «Піксель»</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-info reveal">
+    <div class="section-label" style="font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--orange);">Зв'язатися</div>
+    <div class="contact-tagline">Готові<br>злетіти<br><span>разом?</span></div>
+    <div class="contact-details">
+      <div class="contact-row">
+        <div class="contact-icon">📍</div>
+        <div>
+          <div class="contact-row-label">Локація</div>
+          <div class="contact-row-val">Київ, Україна<br><span style="color:var(--text-muted);font-size:13px">Виїзд по всій країні</span></div>
+        </div>
+      </div>
+      <div class="contact-row">
+        <div class="contact-icon">📱</div>
+        <div>
+          <div class="contact-row-label">Телефон / Telegram</div>
+          <div class="contact-row-val">+38 (067) 123-45-67</div>
+        </div>
+      </div>
+      <div class="contact-row">
+        <div class="contact-icon">✉️</div>
+        <div>
+          <div class="contact-row-label">Email</div>
+          <div class="contact-row-val">hello@aerovid.com.ua</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="contact-form reveal">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Ваше ім'я</label>
+        <input type="text" class="form-input" placeholder="Іван Петренко">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Телефон / Email</label>
+        <input type="text" class="form-input" placeholder="+380 або email">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Тип послуги</label>
+      <select class="form-select">
+        <option>Оберіть послугу...</option>
+        <option>Нерухомість та архітектура</option>
+        <option>Кіно та реклама</option>
+        <option>Заходи та фестивалі</option>
+        <option>Туризм і географія</option>
+        <option>Будівельний моніторинг</option>
+        <option>Агромоніторинг</option>
+        <option>Інше</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Локація зйомки</label>
+      <input type="text" class="form-input" placeholder="Місто, область або регіон">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Деталі проекту</label>
+      <textarea class="form-textarea" placeholder="Розкажіть про ваш проект: мета, терміни, бюджет..."></textarea>
+    </div>
+    <button class="form-submit">
+      Надіслати запит
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M9.5 1L15 6M15 6L9.5 11M15 6H1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">AERO<span>VID</span></div>
+  <div class="footer-copy">© 2025 AeroVid. Всі права захищено.</div>
+  <div class="footer-social">
+    <a href="#" class="social-link">in</a>
+    <a href="#" class="social-link">Yt</a>
+    <a href="#" class="social-link">Ig</a>
+    <a href="#" class="social-link">Tg</a>
+  </div>
+</footer>
+
+<!-- ADMIN BUTTON -->
+<button id="adminBtn" title="Адмін-панель">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+  </svg>
+</button>
+
+<!-- LOGIN MODAL -->
+<div id="adminLogin">
+  <div class="login-box">
+    <button class="login-close" id="loginClose">✕</button>
+    <div class="login-title">ADMIN</div>
+    <div class="login-sub">Вхід до панелі керування</div>
+    <div class="login-field">
+      <label class="login-label">Логін</label>
+      <input type="text" class="login-input" id="loginUser" placeholder="admin" autocomplete="off">
+    </div>
+    <div class="login-field">
+      <label class="login-label">Пароль</label>
+      <input type="password" class="login-input" id="loginPass" placeholder="••••••••">
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <button class="login-btn" id="loginSubmit">Увійти</button>
+    <p style="margin-top:20px;font-size:12px;color:var(--text-muted);text-align:center">Демо: login <strong style="color:var(--cream)">admin</strong> / pass <strong style="color:var(--cream)">aerovid123</strong></p>
+  </div>
+</div>
+
+<!-- ADMIN PANEL DRAWER -->
+<div id="adminPanel">
+  <div class="adm-header">
+    <div class="adm-title">AERO<span>VID</span> &nbsp;/&nbsp; ADMIN</div>
+    <div class="adm-actions">
+      <button class="adm-logout" id="admLogout">↩ Вийти</button>
+      <button class="adm-close" id="admClose">✕ Закрити</button>
+    </div>
+  </div>
+
+  <div class="adm-tabs">
+    <button class="adm-tab active" data-tab="projects">🎬 Проекти</button>
+    <button class="adm-tab" data-tab="requests">📥 Заявки</button>
+    <button class="adm-tab" data-tab="settings">⚙️ Налаштування</button>
+  </div>
+
+  <div class="adm-body">
+
+    <!-- PROJECTS TAB -->
+    <div class="adm-pane active" id="tab-projects">
+      <div class="adm-section-label">Керування портфоліо</div>
+      <div class="adm-projects-list" id="admProjectsList"></div>
+      <button class="adm-add-trigger" id="admAddTrigger">＋ Додати новий проект</button>
+
+      <div class="adm-add-form" id="admAddForm" style="display:none;margin-top:20px">
+        <div class="adm-form-title" id="admFormTitle">Новий проект</div>
+        <input type="hidden" id="editId">
+        <div class="adm-grid2">
+          <div class="adm-field">
+            <label class="adm-lbl">Назва проекту *</label>
+            <input type="text" class="adm-inp" id="fName" placeholder="Карпатські вершини">
+          </div>
+          <div class="adm-field">
+            <label class="adm-lbl">Категорія *</label>
+            <select class="adm-sel" id="fCat">
+              <option value="Туризм">Туризм</option>
+              <option value="Нерухомість">Нерухомість</option>
+              <option value="Заходи">Заходи</option>
+              <option value="Кіно">Кіно</option>
+              <option value="Реклама">Реклама</option>
+              <option value="Агро">Агро</option>
+              <option value="Будівництво">Будівництво</option>
+            </select>
+          </div>
+        </div>
+        <div class="adm-field">
+          <label class="adm-lbl">URL відео (YouTube / Vimeo)</label>
+          <input type="text" class="adm-inp" id="fVideo" placeholder="https://youtube.com/watch?v=...">
+        </div>
+        <div class="adm-field">
+          <label class="adm-lbl">URL обкладинки (зображення)</label>
+          <input type="text" class="adm-inp" id="fThumb" placeholder="https://... або залиште порожнім">
+        </div>
+        <div class="adm-grid2">
+          <div class="adm-field">
+            <label class="adm-lbl">Локація</label>
+            <input type="text" class="adm-inp" id="fLocation" placeholder="Київ, Україна">
+          </div>
+          <div class="adm-field">
+            <label class="adm-lbl">Рік</label>
+            <input type="text" class="adm-inp" id="fYear" placeholder="2025">
+          </div>
+        </div>
+        <div class="adm-field">
+          <label class="adm-lbl">Опис</label>
+          <textarea class="adm-ta" id="fDesc" placeholder="Короткий опис проекту..."></textarea>
+        </div>
+        <div>
+          <button class="adm-submit" id="admSaveProject">Зберегти проект</button>
+          <button class="adm-cancel" id="admCancelForm">Скасувати</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- REQUESTS TAB -->
+    <div class="adm-pane" id="tab-requests">
+      <div class="adm-section-label">Вхідні заявки від клієнтів</div>
+      <div id="admRequestsList"></div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div class="adm-pane" id="tab-settings">
+      <div class="adm-section-label">Загальні налаштування</div>
+
+      <div class="adm-settings-group">
+        <div class="adm-settings-title">Контактна інформація</div>
+        <div class="adm-field">
+          <label class="adm-lbl">Ім'я оператора</label>
+          <input type="text" class="adm-inp" id="sName" placeholder="Максим Коваль">
+        </div>
+        <div class="adm-field">
+          <label class="adm-lbl">Телефон</label>
+          <input type="text" class="adm-inp" id="sPhone" placeholder="+38 (067) 123-45-67">
+        </div>
+        <div class="adm-field">
+          <label class="adm-lbl">Email</label>
+          <input type="text" class="adm-inp" id="sEmail" placeholder="hello@aerovid.com.ua">
+        </div>
+        <div class="adm-field">
+          <label class="adm-lbl">Локація</label>
+          <input type="text" class="adm-inp" id="sLocation" placeholder="Київ, Україна">
+        </div>
+      </div>
+
+      <div class="adm-settings-group">
+        <div class="adm-settings-title">Hero секція</div>
+        <div class="adm-field">
+          <label class="adm-lbl">Заголовок рядок 1</label>
+          <input type="text" class="adm-inp" id="sHero1" placeholder="ВИЩЕ">
+        </div>
+        <div class="adm-field">
+          <label class="adm-lbl">Заголовок рядок 2</label>
+          <input type="text" class="adm-inp" id="sHero2" placeholder="ГОРИЗОНТУ">
+        </div>
+        <div class="adm-field">
+          <label class="adm-lbl">Підзаголовок</label>
+          <textarea class="adm-ta" id="sHeroSub" style="min-height:60px" placeholder="Знімаю те, що неможливо побачити з землі..."></textarea>
+        </div>
+      </div>
+
+      <div class="adm-settings-group">
+        <div class="adm-settings-title">Статистика</div>
+        <div class="adm-grid2">
+          <div class="adm-field">
+            <label class="adm-lbl">Проектів</label>
+            <input type="number" class="adm-inp" id="sStat1" placeholder="247">
+          </div>
+          <div class="adm-field">
+            <label class="adm-lbl">Років досвіду</label>
+            <input type="number" class="adm-inp" id="sStat2" placeholder="6">
+          </div>
+          <div class="adm-field">
+            <label class="adm-lbl">Регіонів</label>
+            <input type="number" class="adm-inp" id="sStat3" placeholder="18">
+          </div>
+          <div class="adm-field">
+            <label class="adm-lbl">% задоволених</label>
+            <input type="number" class="adm-inp" id="sStat4" placeholder="99">
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-settings-group">
+        <div class="adm-settings-title">Видимість секцій</div>
+        <div class="adm-toggle-row">
+          <div>
+            <div class="adm-toggle-label">Секція "Про мене"</div>
+            <div class="adm-toggle-sub">Показувати блок з біографією</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="tAbout" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="adm-toggle-row">
+          <div>
+            <div class="adm-toggle-label">Секція "Обладнання"</div>
+            <div class="adm-toggle-sub">Показувати список техніки</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="tGear" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="adm-toggle-row">
+          <div>
+            <div class="adm-toggle-label">Секція "Відгуки"</div>
+            <div class="adm-toggle-sub">Показувати testimonials</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="tTestimonials" checked><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+
+      <div class="adm-settings-group">
+        <div class="adm-settings-title">Зміна паролю</div>
+        <div class="adm-field">
+          <label class="adm-lbl">Поточний пароль</label>
+          <input type="password" class="adm-inp" id="sPwdOld" placeholder="••••••••">
+        </div>
+        <div class="adm-field">
+          <label class="adm-lbl">Новий пароль</label>
+          <input type="password" class="adm-inp" id="sPwdNew" placeholder="••••••••">
+        </div>
+      </div>
+
+      <button class="adm-save-settings" id="admSaveSettings">💾 Зберегти всі налаштування</button>
+    </div>
+
+  </div><!-- /adm-body -->
+</div>
+
+<!-- TOAST -->
+<div class="adm-toast" id="admToast"></div>
+
+<!-- VIDEO MODAL -->
+<div class="modal" id="modal">
+  <div class="modal-inner">
+    <button class="modal-close" id="modalClose">✕ Закрити</button>
+    <div class="modal-placeholder">ВІДЕО ПЛЕЄР</div>
+  </div>
+</div>
+
+<script>
+  // Custom Cursor
+  const cursor = document.getElementById('cursor');
+  const cursorRing = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx + 'px';
+    cursor.style.top = my + 'px';
+  });
+  (function animRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    cursorRing.style.left = rx + 'px';
+    cursorRing.style.top = ry + 'px';
+    requestAnimationFrame(animRing);
+  })();
+  document.querySelectorAll('a, button, .portfolio-item, .service-card, .gear-card, .filter-btn').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.width = '20px';
+      cursor.style.height = '20px';
+      cursorRing.style.width = '56px';
+      cursorRing.style.height = '56px';
+      cursorRing.style.borderColor = 'rgba(232,82,10,0.8)';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.width = '10px';
+      cursor.style.height = '10px';
+      cursorRing.style.width = '36px';
+      cursorRing.style.height = '36px';
+      cursorRing.style.borderColor = 'rgba(232,82,10,0.5)';
+    });
+  });
+
+  // Intersection Observer for reveal animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        // Skill bars
+        entry.target.querySelectorAll('.skill-fill').forEach(b => b.classList.add('visible'));
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.reveal, .stat-item').forEach(el => observer.observe(el));
+
+  // Counter animation
+  const counterObs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const el = entry.target;
+        const target = +el.dataset.count;
+        const suffix = target === 99 ? '%' : '+';
+        let current = 0;
+        const step = target / 60;
+        const timer = setInterval(() => {
+          current = Math.min(current + step, target);
+          el.textContent = Math.floor(current) + suffix;
+          if (current >= target) clearInterval(timer);
+        }, 20);
+        counterObs.unobserve(el);
+      }
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll('.stat-number[data-count]').forEach(el => counterObs.observe(el));
+
+  // Portfolio filter
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  // Video modal
+  const modal = document.getElementById('modal');
+  const modalClose = document.getElementById('modalClose');
+  document.querySelectorAll('.portfolio-item').forEach(item => {
+    item.addEventListener('click', () => modal.classList.add('open'));
+  });
+  modalClose.addEventListener('click', () => modal.classList.remove('open'));
+  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('open'); });
+
+  // Nav scroll effect
+  window.addEventListener('scroll', () => {
+    const nav = document.querySelector('nav');
+    if (window.scrollY > 80) {
+      nav.style.background = 'rgba(6,6,8,0.95)';
+      nav.style.backdropFilter = 'blur(12px)';
+    } else {
+      nav.style.background = '';
+      nav.style.backdropFilter = '';
+    }
+  });
+
+  // Form submit
+  document.querySelector('.form-submit').addEventListener('click', function() {
+    const name = document.querySelector('#contact .form-input').value.trim();
+    const contact = document.querySelectorAll('#contact .form-input')[1].value.trim();
+    const service = document.querySelector('#contact .form-select').value;
+    const location = document.querySelectorAll('#contact .form-input')[2]?.value.trim() || '';
+    const desc = document.querySelector('#contact .form-textarea').value.trim();
+    if (name) {
+      const reqs = admStorage.get('requests') || [];
+      reqs.unshift({ id: Date.now(), name, contact, service, location, desc, date: new Date().toLocaleDateString('uk-UA'), isNew: true });
+      admStorage.set('requests', reqs);
+    }
+    this.textContent = '✓ Надіслано!';
+    this.style.background = '#2a7a2a';
+    setTimeout(() => {
+      this.innerHTML = 'Надіслати запит <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M9.5 1L15 6M15 6L9.5 11M15 6H1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+      this.style.background = '';
+    }, 3000);
+  });
+
+  // ===================== ADMIN PANEL =====================
+  const ADMIN_LOGIN = 'admin';
+  const STORAGE_KEY = 'aerovid_admin';
+
+  // Simple localStorage-based storage
+  const admStorage = {
+    _data: null,
+    _load() {
+      if (!this._data) {
+        try { this._data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+        catch { this._data = {}; }
+      }
+      return this._data;
+    },
+    _save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(this._data)); },
+    get(k) { return this._load()[k]; },
+    set(k, v) { this._load()[k] = v; this._save(); },
+  };
+
+  // Default data
+  function initDefaults() {
+    if (!admStorage.get('password')) admStorage.set('password', 'aerovid123');
+    if (!admStorage.get('projects')) {
+      admStorage.set('projects', [
+        { id: 1, name: 'Карпатські вершини', cat: 'Туризм', video: '', thumb: '', location: 'Карпати', year: '2024', desc: 'Аеровідеографія Карпатських гір на світанку.' },
+        { id: 2, name: 'Нічний Київ', cat: 'Реклама', video: '', thumb: '', location: 'Київ', year: '2024', desc: 'Рекламний ролик для туристичної агенції.' },
+        { id: 3, name: 'Буковина', cat: 'Туризм', video: '', thumb: '', location: 'Чернівці', year: '2023', desc: 'Туристичний промо-ролик регіону.' },
+        { id: 4, name: 'Одеса — Узбережжя', cat: 'Нерухомість', video: '', thumb: '', location: 'Одеса', year: '2024', desc: 'Презентація приморської нерухомості.' },
+        { id: 5, name: 'Фестиваль Atlas', cat: 'Заходи', video: '', thumb: '', location: 'Київ', year: '2023', desc: 'Офіційна аеровідеографія Atlas Weekend.' },
+        { id: 6, name: 'Степовий захід — Херсон', cat: 'Кіно', video: '', thumb: '', location: 'Херсон', year: '2022', desc: 'Кінематографічна зйомка для документального фільму.' },
+      ]);
+    }
+    if (!admStorage.get('requests')) admStorage.set('requests', [
+      { id: 101, name: 'Олег Тимченко', contact: '+38 067 555 11 22', service: 'Нерухомість та архітектура', location: 'Харків', desc: 'Потрібна зйомка нового ЖК, 3 корпуси.', date: '05.04.2025', isNew: true },
+      { id: 102, name: 'Лідія Карпенко', contact: 'lidiya@festival.ua', service: 'Заходи та фестивалі', location: 'Одеса', desc: 'Весільна зйомка з дрону 14 червня.', date: '03.04.2025', isNew: false },
+    ]);
+    if (!admStorage.get('settings')) admStorage.set('settings', {
+      operatorName: 'Максим Коваль', phone: '+38 (067) 123-45-67',
+      email: 'hello@aerovid.com.ua', location: 'Київ, Україна',
+      hero1: 'ВИЩЕ', hero2: 'ГОРИЗОНТУ', heroSub: 'Знімаю те, що неможливо побачити з землі. Комерційна та кінематографічна дронова зйомка по всій Україні.',
+      stat1: 247, stat2: 6, stat3: 18, stat4: 99,
+      showAbout: true, showGear: true, showTestimonials: true
+    });
+  }
+  initDefaults();
+
+  // Apply settings to page
+  function applySettings() {
+    const s = admStorage.get('settings') || {};
+    if (s.hero1) { const el = document.querySelector('.hero-title'); if (el) { const l2 = el.querySelector('.line2'); const txt = el.childNodes[0]; if (txt && txt.nodeType === 3) txt.textContent = s.hero1 + '\n'; } }
+    if (s.hero2) { const l2 = document.querySelector('.hero-title .line2'); if (l2) { const acc = l2.querySelector('.accent'); const base = s.hero2.slice(0,-1); const last = s.hero2.slice(-1); if (acc) { l2.childNodes[0].textContent = base; acc.textContent = last; } } }
+    if (s.heroSub) { const el = document.querySelector('.hero-sub'); if (el) el.textContent = s.heroSub; }
+    if (s.stat1) { const ns = document.querySelectorAll('.stat-number[data-count]'); if (ns[0]) ns[0].dataset.count = s.stat1; if (ns[1]) ns[1].dataset.count = s.stat2; if (ns[2]) ns[2].dataset.count = s.stat3; if (ns[3]) ns[3].dataset.count = s.stat4; }
+    const about = document.getElementById('about'); if (about) about.style.display = s.showAbout === false ? 'none' : '';
+    const gear = document.getElementById('gear'); if (gear) gear.style.display = s.showGear === false ? 'none' : '';
+    const test = document.getElementById('testimonials'); if (test) test.style.display = s.showTestimonials === false ? 'none' : '';
+  }
+  applySettings();
+
+  // Re-render portfolio with saved projects
+  function renderPortfolio() {
+    const projects = admStorage.get('projects') || [];
+    const grid = document.querySelector('.portfolio-grid');
+    if (!grid) return;
+    // Clear dynamic items (keep static ones if needed; we replace all)
+    grid.innerHTML = '';
+    const bgColors = [
+      'linear-gradient(160deg,#040e1a 0%,#0d2535 35%,#061520 70%,#010810 100%)',
+      'linear-gradient(160deg,#120400 0%,#2d0f00 50%,#1a0800 100%)',
+      'linear-gradient(160deg,#020d08 0%,#0a2214 100%)',
+      'linear-gradient(160deg,#0d0c00 0%,#252200 100%)',
+      'linear-gradient(160deg,#05050f 0%,#0f0f28 100%)',
+      'linear-gradient(160deg,#0f0202 0%,#280808 100%)',
+    ];
+    const glows = [
+      'radial-gradient(ellipse 60% 40% at 70% 30%,rgba(30,120,180,0.3) 0%,transparent 70%)',
+      'radial-gradient(ellipse 80% 50% at 50% 60%,rgba(200,80,10,0.25) 0%,transparent 70%)',
+      'radial-gradient(ellipse 70% 60% at 40% 50%,rgba(20,100,50,0.3) 0%,transparent 70%)',
+      'radial-gradient(ellipse 80% 80% at 50% 50%,rgba(180,150,10,0.25) 0%,transparent 70%)',
+      'radial-gradient(ellipse 70% 50% at 60% 40%,rgba(60,60,180,0.3) 0%,transparent 70%)',
+      'radial-gradient(ellipse 70% 50% at 40% 60%,rgba(180,30,30,0.2) 0%,transparent 70%)',
+    ];
+    const gridSpans = [
+      'grid-column:1/8;grid-row:1/7',
+      'grid-column:8/13;grid-row:1/5',
+      'grid-column:8/11;grid-row:5/9',
+      'grid-column:11/13;grid-row:5/9',
+      'grid-column:1/5;grid-row:7/11',
+      'grid-column:5/13;grid-row:7/11',
+    ];
+    projects.forEach((p, i) => {
+      const bg = p.thumb ? '' : (bgColors[i % bgColors.length]);
+      const glow = glows[i % glows.length];
+      const span = gridSpans[i % gridSpans.length];
+      const imgStyle = p.thumb
+        ? `background:url('${p.thumb}') center/cover no-repeat`
+        : `background:${bg}`;
+      const item = document.createElement('div');
+      item.className = 'portfolio-item';
+      item.dataset.id = p.id;
+      item.dataset.cat = p.cat;
+      item.style.cssText = screen.width > 900 ? span : '';
+      item.innerHTML = `
+        <div class="portfolio-visual" style="${imgStyle}">
+          ${!p.thumb ? `<div style="position:absolute;inset:0;background:${glow}"></div>` : ''}
+        </div>
+        <div class="portfolio-overlay">
+          <div class="portfolio-tag">${p.cat}${p.location ? ' / ' + p.location : ''}</div>
+          <div class="portfolio-name">${p.name}${p.year ? ' <span style="opacity:.5;font-size:.7em">'+p.year+'</span>' : ''}</div>
+          ${p.desc ? `<div style="font-size:12px;color:var(--cream);margin-top:4px;opacity:.7">${p.desc}</div>` : ''}
+        </div>
+        <div class="portfolio-play" ${p.video ? `data-video="${p.video}"` : ''}>
+          <svg width="16" height="18" viewBox="0 0 16 18" fill="white"><path d="M0 0L16 9L0 18V0Z"/></svg>
+        </div>`;
+      grid.appendChild(item);
+    });
+    // Re-bind events
+    grid.querySelectorAll('.portfolio-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const vid = item.querySelector('.portfolio-play')?.dataset?.video;
+        openVideoModal(vid);
+      });
+    });
+    // Re-bind cursor
+    grid.querySelectorAll('.portfolio-item').forEach(el => {
+      el.addEventListener('mouseenter', () => { cursor.style.width='20px'; cursor.style.height='20px'; cursorRing.style.width='56px'; cursorRing.style.height='56px'; cursorRing.style.borderColor='rgba(232,82,10,0.8)'; });
+      el.addEventListener('mouseleave', () => { cursor.style.width='10px'; cursor.style.height='10px'; cursorRing.style.width='36px'; cursorRing.style.height='36px'; cursorRing.style.borderColor='rgba(232,82,10,0.5)'; });
+    });
+    // Filter
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const cat = btn.textContent.trim();
+        grid.querySelectorAll('.portfolio-item').forEach(item => {
+          item.style.opacity = (cat === 'Усі роботи' || item.dataset.cat === cat) ? '1' : '0.2';
+        });
+      });
+    });
+  }
+  renderPortfolio();
+
+  // Video modal with real embed
+  function openVideoModal(url) {
+    const modal = document.getElementById('modal');
+    const inner = modal.querySelector('.modal-inner');
+    if (url) {
+      let embedUrl = url;
+      const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/);
+      const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+      if (ytMatch) embedUrl = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1`;
+      else if (vimeoMatch) embedUrl = `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`;
+      inner.querySelector('.modal-placeholder')?.remove();
+      let iframe = inner.querySelector('iframe');
+      if (!iframe) { iframe = document.createElement('iframe'); iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:none'; iframe.allow = 'autoplay; fullscreen'; inner.appendChild(iframe); }
+      iframe.src = embedUrl;
+    } else {
+      if (!inner.querySelector('.modal-placeholder')) { const ph = document.createElement('div'); ph.className = 'modal-placeholder'; ph.textContent = 'ВІДЕО ПЛЕЄР'; inner.appendChild(ph); }
+      const iframe = inner.querySelector('iframe'); if (iframe) { iframe.src = ''; iframe.remove(); }
+    }
+    modal.classList.add('open');
+  }
+
+  // Toast
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('admToast');
+    t.textContent = msg;
+    t.className = `adm-toast ${type} show`;
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ---- LOGIN ----
+  const loginOverlay = document.getElementById('adminLogin');
+  const adminPanel = document.getElementById('adminPanel');
+  let isLoggedIn = sessionStorage.getItem('adm_auth') === '1';
+
+  document.getElementById('adminBtn').addEventListener('click', () => {
+    if (isLoggedIn) { adminPanel.classList.add('open'); }
+    else { loginOverlay.classList.add('open'); document.getElementById('loginUser').focus(); }
+  });
+  document.getElementById('loginClose').addEventListener('click', () => loginOverlay.classList.remove('open'));
+  document.getElementById('loginSubmit').addEventListener('click', doLogin);
+  document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+  function doLogin() {
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value;
+    const err = document.getElementById('loginErr');
+    if (u === ADMIN_LOGIN && p === admStorage.get('password')) {
+      isLoggedIn = true;
+      sessionStorage.setItem('adm_auth', '1');
+      loginOverlay.classList.remove('open');
+      adminPanel.classList.add('open');
+      loadAdminData();
+      err.textContent = '';
+    } else {
+      err.textContent = 'Невірний логін або пароль';
+      document.getElementById('loginPass').value = '';
+    }
+  }
+
+  document.getElementById('admClose').addEventListener('click', () => adminPanel.classList.remove('open'));
+  document.getElementById('admLogout').addEventListener('click', () => {
+    isLoggedIn = false;
+    sessionStorage.removeItem('adm_auth');
+    adminPanel.classList.remove('open');
+    showToast('Ви вийшли з системи');
+  });
+
+  // ---- TABS ----
+  document.querySelectorAll('.adm-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.adm-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.adm-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+      if (tab.dataset.tab === 'requests') renderRequests();
+      if (tab.dataset.tab === 'settings') loadSettings();
+    });
+  });
+
+  // ---- PROJECTS ----
+  let editingId = null;
+
+  function renderAdminProjects() {
+    const projects = admStorage.get('projects') || [];
+    const list = document.getElementById('admProjectsList');
+    const catColors = { Туризм:'#1a6e3a', Нерухомість:'#1a4a6e', Заходи:'#6e1a6e', Кіно:'#6e3a1a', Реклама:'#6e1a1a', Агро:'#3a6e1a', Будівництво:'#4a4a1a' };
+    list.innerHTML = projects.length === 0 ? '<p style="color:var(--text-muted);font-size:13px">Проектів ще немає. Додайте перший!</p>' : '';
+    projects.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'adm-project-card';
+      card.innerHTML = `
+        <div class="adm-proj-color" style="background:${catColors[p.cat]||'#333'}">🎬</div>
+        <div class="adm-proj-info">
+          <div class="adm-proj-name">${p.name}</div>
+          <div class="adm-proj-meta">${p.cat} · ${p.location || '—'} · ${p.year || '—'}</div>
+        </div>
+        <div class="adm-proj-btns">
+          <button class="adm-btn-icon" title="Редагувати" data-edit="${p.id}">✏️</button>
+          <button class="adm-btn-icon del" title="Видалити" data-del="${p.id}">🗑️</button>
+        </div>`;
+      list.appendChild(card);
+    });
+    list.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => startEdit(+btn.dataset.edit)));
+    list.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => deleteProject(+btn.dataset.del)));
+  }
+
+  function startEdit(id) {
+    const projects = admStorage.get('projects') || [];
+    const p = projects.find(x => x.id === id);
+    if (!p) return;
+    editingId = id;
+    document.getElementById('editId').value = id;
+    document.getElementById('fName').value = p.name;
+    document.getElementById('fCat').value = p.cat;
+    document.getElementById('fVideo').value = p.video || '';
+    document.getElementById('fThumb').value = p.thumb || '';
+    document.getElementById('fLocation').value = p.location || '';
+    document.getElementById('fYear').value = p.year || '';
+    document.getElementById('fDesc').value = p.desc || '';
+    document.getElementById('admFormTitle').textContent = 'Редагувати проект';
+    document.getElementById('admAddForm').style.display = 'block';
+    document.getElementById('admAddForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function deleteProject(id) {
+    if (!confirm('Видалити цей проект?')) return;
+    let projects = admStorage.get('projects') || [];
+    projects = projects.filter(p => p.id !== id);
+    admStorage.set('projects', projects);
+    renderAdminProjects();
+    renderPortfolio();
+    showToast('✓ Проект видалено');
+  }
+
+  document.getElementById('admAddTrigger').addEventListener('click', () => {
+    editingId = null;
+    document.getElementById('editId').value = '';
+    ['fName','fVideo','fThumb','fLocation','fYear','fDesc'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('fCat').value = 'Туризм';
+    document.getElementById('admFormTitle').textContent = 'Новий проект';
+    const form = document.getElementById('admAddForm');
+    form.style.display = 'block';
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  document.getElementById('admCancelForm').addEventListener('click', () => {
+    document.getElementById('admAddForm').style.display = 'none';
+    editingId = null;
+  });
+
+  document.getElementById('admSaveProject').addEventListener('click', () => {
+    const name = document.getElementById('fName').value.trim();
+    const cat = document.getElementById('fCat').value;
+    if (!name) { showToast('Введіть назву проекту', 'error'); return; }
+    let projects = admStorage.get('projects') || [];
+    const proj = {
+      id: editingId || Date.now(),
+      name, cat,
+      video: document.getElementById('fVideo').value.trim(),
+      thumb: document.getElementById('fThumb').value.trim(),
+      location: document.getElementById('fLocation').value.trim(),
+      year: document.getElementById('fYear').value.trim(),
+      desc: document.getElementById('fDesc').value.trim(),
+    };
+    if (editingId) { const idx = projects.findIndex(p => p.id === editingId); if (idx > -1) projects[idx] = proj; }
+    else { projects.push(proj); }
+    admStorage.set('projects', projects);
+    renderAdminProjects();
+    renderPortfolio();
+    document.getElementById('admAddForm').style.display = 'none';
+    editingId = null;
+    showToast(editingId ? '✓ Проект оновлено' : '✓ Проект додано');
+  });
+
+  // ---- REQUESTS ----
+  function renderRequests() {
+    const reqs = admStorage.get('requests') || [];
+    const list = document.getElementById('admRequestsList');
+    list.innerHTML = reqs.length === 0 ? '<p style="color:var(--text-muted);font-size:13px">Заявок ще немає.</p>' : '';
+    reqs.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'adm-req-card' + (r.isNew ? ' new' : '');
+      card.innerHTML = `
+        <div class="adm-req-top">
+          <div class="adm-req-name">${r.name}</div>
+          <span class="adm-req-badge ${r.isNew ? '' : 'old'}">${r.isNew ? 'Нова' : 'Переглянута'}</span>
+        </div>
+        <div class="adm-req-detail">
+          <strong>Послуга:</strong> ${r.service}<br>
+          <strong>Контакт:</strong> ${r.contact}<br>
+          ${r.location ? `<strong>Локація:</strong> ${r.location}<br>` : ''}
+          ${r.desc ? `<strong>Деталі:</strong> ${r.desc}<br>` : ''}
+          <strong>Дата:</strong> ${r.date}
+        </div>`;
+      list.appendChild(card);
+      r.isNew = false;
+    });
+    admStorage.set('requests', reqs);
+  }
+
+  // ---- SETTINGS ----
+  function loadSettings() {
+    const s = admStorage.get('settings') || {};
+    const f = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+    f('sName', s.operatorName); f('sPhone', s.phone); f('sEmail', s.email); f('sLocation', s.location);
+    f('sHero1', s.hero1); f('sHero2', s.hero2); f('sHeroSub', s.heroSub);
+    f('sStat1', s.stat1); f('sStat2', s.stat2); f('sStat3', s.stat3); f('sStat4', s.stat4);
+    const cb = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val !== false; };
+    cb('tAbout', s.showAbout); cb('tGear', s.showGear); cb('tTestimonials', s.showTestimonials);
+  }
+
+  document.getElementById('admSaveSettings').addEventListener('click', () => {
+    const g = id => document.getElementById(id)?.value.trim() || '';
+    const gc = id => document.getElementById(id)?.checked;
+    const s = {
+      operatorName: g('sName'), phone: g('sPhone'), email: g('sEmail'), location: g('sLocation'),
+      hero1: g('sHero1'), hero2: g('sHero2'), heroSub: g('sHeroSub'),
+      stat1: +g('sStat1'), stat2: +g('sStat2'), stat3: +g('sStat3'), stat4: +g('sStat4'),
+      showAbout: gc('tAbout'), showGear: gc('tGear'), showTestimonials: gc('tTestimonials'),
+    };
+    // Change password
+    const oldPwd = document.getElementById('sPwdOld')?.value;
+    const newPwd = document.getElementById('sPwdNew')?.value;
+    if (oldPwd || newPwd) {
+      if (oldPwd !== admStorage.get('password')) { showToast('Невірний поточний пароль', 'error'); return; }
+      if (newPwd.length < 6) { showToast('Новий пароль занадто короткий', 'error'); return; }
+      admStorage.set('password', newPwd);
+      document.getElementById('sPwdOld').value = '';
+      document.getElementById('sPwdNew').value = '';
+    }
+    admStorage.set('settings', s);
+    applySettings();
+    showToast('✓ Налаштування збережено');
+  });
+
+  function loadAdminData() { renderAdminProjects(); renderRequests(); loadSettings(); }
+  if (isLoggedIn) loadAdminData();
+
+</script>
+</body>
+</html>
