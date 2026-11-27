@@ -8,3 +8,7 @@ onlyBuiltDependencies:
   - "@node-rs/argon2"
   - "msgpackr-extract"
   - "@swc/core"
+# One React version across the monorepo (Expo native builds require a single copy).
+overrides:
+  react: 19.3.0
+  react-dom: 19.3.0

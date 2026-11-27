@@ -27,3 +27,5 @@ apps/api/src/generated/
 apps/api/test-artifacts/
 # Admin
 apps/admin/dist/
+apps/mobile/expo-env.d.ts
+apps/mobile/.env
