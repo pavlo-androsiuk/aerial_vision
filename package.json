@@ -1,0 +1,21 @@
+{
+  "name": "vox-studio-ai",
+  "private": true,
+  "version": "0.1.0",
+  "description": "VOX STUDIO AI — AI text-to-speech and video creator with word-synced captions (iOS, Android, Web admin)",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:shared": "pnpm --filter @vox/shared build",
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "lint": "pnpm -r lint",
+    "dev:api": "pnpm --filter @vox/api dev",
+    "dev:worker": "pnpm --filter @vox/api dev:worker",
+    "dev:admin": "pnpm --filter @vox/admin dev",
+    "dev:mobile": "pnpm --filter @vox/mobile start"
+  }
+}

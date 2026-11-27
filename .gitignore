@@ -1,0 +1,29 @@
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+*.log
+.env
+.env.*
+!.env.example
+!.env.test.example
+.DS_Store
+# Expo
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/web-build/
+apps/mobile/ios/
+apps/mobile/android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+# API runtime data
+apps/api/storage-data/
+apps/api/tmp/
+apps/api/src/generated/
+apps/api/test-artifacts/
+# Admin
+apps/admin/dist/
