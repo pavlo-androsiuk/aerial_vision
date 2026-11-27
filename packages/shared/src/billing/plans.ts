@@ -80,7 +80,7 @@ export const DEFAULT_PLANS: Record<PlanCode, PlanLimits> = {
   BUSINESS: {
     code: 'BUSINESS',
     name: 'Business',
-    monthlyCredits: 200_000,
+    monthlyCredits: 150_000,
     dailyGenerations: null,
     maxCharsPerGeneration: 20_000,
     maxProjects: null,

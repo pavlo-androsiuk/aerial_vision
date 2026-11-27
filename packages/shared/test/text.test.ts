@@ -100,6 +100,12 @@ describe('buildSpeechScript', () => {
     expect(s.words.map((w) => w.text)).toContain('np.');
   });
 
+  it('does not treat mid-sentence abbreviations as sentence ends', () => {
+    const s = buildSpeechScript('Owoce, np. jabłka, są zdrowe. Koniec', { language: 'pl' });
+    expect(s.words.find((w) => w.text === 'np.')!.sentenceEnd).toBe(false);
+    expect(s.words.find((w) => w.text === 'zdrowe.')!.sentenceEnd).toBe(true);
+  });
+
   it('does not expand "r." when not after a number', () => {
     const s = buildSpeechScript('To jest r. testowy', { language: 'pl' });
     expect(s.spokenText).toBe('To jest r. testowy');

@@ -59,9 +59,10 @@ describe('billing', () => {
     for (const plan of Object.values(DEFAULT_PLANS)) {
       expect(Number.isFinite(plan.monthlyCredits)).toBe(true);
       if (plan.priceMonthlyUsd > 0) {
-        // App-store fee 30%, worst case: every credit on a $100/1M-char model
+        // App-store fee 30%, worst case: every credit spent on ElevenLabs Multilingual at the
+        // Scale-tier rate (~$165 per 1M characters).
         const net = plan.priceMonthlyUsd * 0.7;
-        expect(worstCaseMonthlyCostUsd(plan, 100)).toBeLessThan(net);
+        expect(worstCaseMonthlyCostUsd(plan, 165)).toBeLessThan(net);
       }
     }
   });

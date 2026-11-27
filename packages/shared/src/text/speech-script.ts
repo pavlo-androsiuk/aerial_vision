@@ -162,13 +162,25 @@ export function buildSpeechScript(input: string, options: BuildSpeechScriptOptio
       spokenStart: range.start,
       spokenEnd: range.end,
       group: t.group,
-      sentenceEnd: SENTENCE_END.test(t.display),
+      sentenceEnd: isSentenceEnd(t.display, tokens[i + 1]?.display),
       pauseBefore: t.pauseBefore,
     });
   });
   if (pendingPause > 0) pauses.push({ at: spokenText.length, seconds: pendingPause });
 
   return { language, spokenText, words, pauses, billableChars: spokenText.length };
+}
+
+/**
+ * "." only ends a sentence when the next word starts a new one (capital letter, digit or
+ * quote) – so abbreviations like "np." or "e.g." in the middle of a sentence do not split
+ * captions. "!", "?" and "…" always end a sentence.
+ */
+function isSentenceEnd(display: string, next: string | undefined): boolean {
+  if (!SENTENCE_END.test(display)) return false;
+  if (/[!?…]["'”»’)\]]*$/u.test(display) || next === undefined) return true;
+  const core = next.replace(LEADING_PUNCT, '');
+  return /^[\p{Lu}\p{N}]/u.test(core) || core.length === 0;
 }
 
 function applyDictionary(tokens: Token[], dictionary: PronunciationEntry[]): void {
