@@ -1,0 +1,42 @@
+[
+  {
+    "id": "pl-diacritics-numbers",
+    "language": "pl",
+    "voice": "Magdalena",
+    "durationSec": 12.434286,
+    "spoken": "Zażółć gęślą jaźń. 12 maja 2026 roku o godz. 14:30 prof. Wiśniewski z Łodzi otworzył wystawę w Gdańsku, na przykład obrazy Matejki.",
+    "transcript": "Za żółć gęślą jaźń. Dwunastego maja dwa tysiące dwudziestego szóstego roku o godzinie czternastej trzydzieści profesor Wiśniewski z Łodzi otworzył wystawę w Gdańsku, na przykład obrazy Matejki.",
+    "wer": 0.091,
+    "forcedAlignmentDeviationMs": 29
+  },
+  {
+    "id": "uk-cyrillic-numbers",
+    "language": "uk",
+    "voice": "Віра",
+    "durationSec": 11.937959,
+    "spoken": "П'ятниця, 24 серпня 2026 року. О 9:15 у Львові відбудеться зустріч з Ґрицем та Їжаковою щодо ціни 150 гривень.",
+    "transcript": "П'ятниця, 24 серпня 2026 року. О 09:15 у Львові відбудеться зустріч з Грицем та Їжаковою щодо ціни 150 гривень.",
+    "wer": 0.053,
+    "forcedAlignmentDeviationMs": 43
+  },
+  {
+    "id": "en-names-numbers",
+    "language": "en",
+    "voice": "George",
+    "durationSec": 9.456327,
+    "spoken": "On 3 March 2026, Doctor Siobhan O'Neill met Joaquin Phoenix in Worcester, for example to discuss a deal worth 2.5 million dollars.",
+    "transcript": "On the 3rd of March 2026, Dr. Siobhan O'Neill met Joaquin Phoenix in Worcester, for example, to discuss a deal worth 2.5 million dollars.",
+    "wer": 0.045,
+    "forcedAlignmentDeviationMs": 33
+  },
+  {
+    "id": "pl-mixed-brands",
+    "language": "pl",
+    "voice": "Adam",
+    "durationSec": 4.257959,
+    "spoken": "Nowy iPhone i aplikacja Google Maps działają teraz w trybie offline.",
+    "transcript": "Nowy iPhone i aplikacja Google Maps działają teraz w trybie offline.",
+    "wer": 0,
+    "forcedAlignmentDeviationMs": 34
+  }
+]

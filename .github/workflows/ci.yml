@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: vox, POSTGRES_PASSWORD: vox, POSTGRES_DB: vox_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U vox" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    env:
+      TEST_DATABASE_URL: postgresql://vox:vox@localhost:5432/vox_test
+      TEST_REDIS_URL: redis://localhost:6379/1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - name: FFmpeg (libass, x264)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fontconfig
+      - run: pnpm install --frozen-lockfile
+      - name: Shared package – build & unit tests
+        run: pnpm --filter @vox/shared build && pnpm --filter @vox/shared test
+      - name: API – prisma, typecheck, unit + e2e tests
+        working-directory: apps/api
+        env: { DATABASE_URL: postgresql://vox:vox@localhost:5432/vox_test }
+        run: npx prisma generate && npx tsc -p tsconfig.json --noEmit && npx jest --runInBand
+      - name: Admin – typecheck & build
+        run: pnpm --filter @vox/admin build
+      - name: Mobile – typecheck, expo-doctor, web bundle
+        working-directory: apps/mobile
+        run: npx tsc --noEmit && npx expo-doctor && npx expo export --platform web --output-dir dist

@@ -29,3 +29,4 @@ apps/api/test-artifacts/
 apps/admin/dist/
 apps/mobile/expo-env.d.ts
 apps/mobile/.env
+apps/mobile/google-play-service-account.json
