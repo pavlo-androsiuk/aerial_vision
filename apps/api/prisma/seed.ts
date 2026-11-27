@@ -4,13 +4,13 @@ import { NestFactory } from '@nestjs/core';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { CAPTION_PRESETS, DEFAULT_PLANS } from '@vox/shared';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { MediaService } from '../src/media/media.service';
 import { PasswordService } from '../src/auth/password.service';
 import { loadEnv } from '../src/config/env';
-import { LIBRARY_BACKGROUNDS, PROFILE_SETTINGS, PROVIDERS, REVENUECAT_ENTITLEMENTS, VOICES } from './seed-data';
+import { LIBRARY_BACKGROUNDS } from './seed-data';
+import { seedCatalog } from './seed-core';
 
 /** Idempotent seed: safe to run on every deploy (existing admin edits are preserved). */
 async function main() {
@@ -19,40 +19,7 @@ async function main() {
   const prisma = app.get(PrismaService);
   const media = app.get(MediaService);
 
-  for (const plan of Object.values(DEFAULT_PLANS)) {
-    const { code, ...limits } = plan;
-    await prisma.plan.upsert({
-      where: { code },
-      create: { code, ...limits, revenueCatEntitlement: REVENUECAT_ENTITLEMENTS[code] },
-      update: {}, // keep admin-edited limits
-    });
-  }
-
-  for (const p of PROVIDERS) {
-    await prisma.ttsProvider.upsert({
-      where: { id: p.id },
-      create: { id: p.id, name: p.name, enabled: p.enabled, priority: p.priority, pricing: p.pricing, defaultModels: p.defaultModels },
-      update: { name: p.name },
-    });
-  }
-
-  let order = 0;
-  for (const v of VOICES) {
-    order++;
-    const existing = await prisma.voice.findFirst({ where: { provider: v.provider, providerVoiceId: v.providerVoiceId, locale: v.locale, tier: v.tier } });
-    if (existing) continue;
-    await prisma.voice.create({
-      data: { ...v, providerModel: v.providerModel ?? null, sortOrder: order, defaultSettings: { ...PROFILE_SETTINGS[v.profile] } },
-    });
-  }
-
-  for (const [i, p] of CAPTION_PRESETS.entries()) {
-    await prisma.captionPreset.upsert({
-      where: { id: p.id },
-      create: { id: p.id, name: p.name, description: p.description, tier: p.tier, enabled: true, style: p.style, sortOrder: i, builtIn: true },
-      update: { builtIn: true },
-    });
-  }
+  await seedCatalog(prisma);
 
   // Library backgrounds generated with FFmpeg (no licensing issues).
   const tmp = resolve(env.RENDER_TMP_DIR, 'seed');

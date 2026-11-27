@@ -76,13 +76,16 @@ export class PlansService {
     return rows.map((r) => ({ ...toLimits(r), revenueCatEntitlement: r.revenueCatEntitlement }));
   }
 
+  /** Current usage period row; created race-free (concurrent requests may hit a new month together). */
   private async period(userId: string) {
     const { start, end } = monthPeriod();
-    return this.prisma.usagePeriod.upsert({
-      where: { userId_periodStart: { userId, periodStart: start } },
-      create: { userId, periodStart: start, periodEnd: end },
-      update: {},
-    });
+    const existing = await this.prisma.usagePeriod.findUnique({ where: { userId_periodStart: { userId, periodStart: start } } });
+    if (existing) return existing;
+    await this.prisma.$executeRaw`
+      INSERT INTO "UsagePeriod" ("id", "userId", "periodStart", "periodEnd")
+      VALUES (${`up_${userId}_${start.getTime()}`}, ${userId}, ${start}, ${end})
+      ON CONFLICT ("userId", "periodStart") DO NOTHING`;
+    return this.prisma.usagePeriod.findUniqueOrThrow({ where: { userId_periodStart: { userId, periodStart: start } } });
   }
 
   async entitlements(userId: string): Promise<Entitlements> {

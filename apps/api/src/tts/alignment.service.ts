@@ -55,22 +55,39 @@ export class AlignmentService {
   }
 }
 
-/** Word error rate between a reference and a hypothesis (case/punctuation insensitive). */
-export function wordErrorRate(reference: string, hypothesis: string): number {
-  const norm = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/[’ʼ]/g, "'")
-      .split(/[^\p{L}\p{N}']+/u)
-      .filter(Boolean);
-  const r = norm(reference);
-  const h = norm(hypothesis);
+/**
+ * Word error rate between a reference and a hypothesis (case/punctuation insensitive).
+ *
+ * With `flexible` (default), reference tokens that are numbers ("14:30", "2026") or short
+ * abbreviations ("godz.", "Dr.") may match 0–6 hypothesis words at no cost, because a correct
+ * reading is transcribed as words ("czternastej trzydzieści", "Doctor") – the metric should
+ * measure mispronunciations, not number formatting.
+ */
+export function wordErrorRate(reference: string, hypothesis: string, flexible = true): number {
+  const norm = (w: string) => w.toLowerCase().replace(/[’ʼ]/g, "'").replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, '');
+  const refRaw = reference.split(/\s+/u).filter((w) => norm(w));
+  const r = refRaw.map((w, i) => ({
+    w: norm(w),
+    wild: flexible && (/\d/u.test(w) || (/^\p{L}{1,5}\.$/u.test(w) && i < refRaw.length - 1)),
+  }));
+  const h = hypothesis.split(/[\s]+/u).map(norm).filter(Boolean);
   if (!r.length) return h.length ? 1 : 0;
-  let prev = Array.from({ length: h.length + 1 }, (_, j) => j);
+  const INF = 1e9;
+  // dp[i][j] = min edits aligning r[0..i) with h[0..j)
+  const dp: number[][] = Array.from({ length: r.length + 1 }, () => new Array(h.length + 1).fill(INF));
+  dp[0]![0] = 0;
+  for (let j = 1; j <= h.length; j++) dp[0]![j] = j;
   for (let i = 1; i <= r.length; i++) {
-    const cur = [i];
-    for (let j = 1; j <= h.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (r[i - 1] === h[j - 1] ? 0 : 1));
-    prev = cur;
+    const tok = r[i - 1]!;
+    for (let j = 0; j <= h.length; j++) {
+      let best = dp[i - 1]![j]! + (tok.wild ? 0 : 1); // deletion (wildcards may match nothing)
+      if (j > 0) {
+        best = Math.min(best, dp[i]![j - 1]! + 1); // insertion
+        best = Math.min(best, dp[i - 1]![j - 1]! + (tok.w === h[j - 1] || tok.wild ? 0 : 1)); // match/substitution
+        if (tok.wild) for (let k = 2; k <= Math.min(6, j); k++) best = Math.min(best, dp[i - 1]![j - k]!);
+      }
+      dp[i]![j] = best;
+    }
   }
-  return Math.round((prev[h.length]! / r.length) * 1000) / 1000;
+  return Math.round((dp[r.length]![h.length]! / r.length) * 1000) / 1000;
 }
