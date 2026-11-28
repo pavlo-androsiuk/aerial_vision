@@ -73,7 +73,7 @@ Ceny w seedzie (USD za 1 mln znaków) – **orientacyjne, do weryfikacji z włas
 
 Test `schemas.test.ts` pilnuje, by żaden płatny plan nie tracił w najgorszym przypadku. Typowe wykorzystanie jest znacznie niższe niż 100%; w programie Small Business (15% prowizji) marża rośnie. Żaden plan nie obiecuje nieograniczonego generowania. Dodatkowe limity: dzienna liczba generowań (FREE 5), znaki na nagranie (1 000 / 5 000 / 20 000), minuty eksportu wideo (3 / 60 / 300), rozmiar plików.
 
-Panel admina pokazuje koszt dzienny i miesięczny per dostawca, najdroższych użytkowników, szacowane MRR i marżę oraz ostrzeżenie, gdy limity planu przekraczają przychód w najgorszym przypadku. Dla każdego dostawcy można ustawić budżet miesięczny.
+Panel admina pokazuje koszt dzienny i miesięczny per dostawca, najdroższych użytkowników, szacowane MRR i marżę oraz ostrzeżenie, gdy limity planu przekraczają przychód w najgorszym przypadku. Dla każdego dostawcy można ustawić budżet miesięczny – jest twardym limitem: po jego wyczerpaniu nowe zadania trafiają do innego dostawcy (jeśli ma pasujący głos) albo są odrzucane z 503, a administratorzy dostają e-mail przy 80% i 100%.
 
 ## Wymagane konta
 

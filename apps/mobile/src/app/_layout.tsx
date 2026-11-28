@@ -18,6 +18,7 @@ import { useSettings } from '../stores/settings';
 import { useEditor } from '../stores/editor';
 import { ApiError } from '../lib/api';
 import { OfflineBanner } from '../components/OfflineBanner';
+import { configureAudioSession } from '../lib/audio';
 import { colors } from '../theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -78,6 +79,11 @@ export default function RootLayout() {
   useEffect(() => {
     void bootstrap().finally(() => setBooted(true));
   }, [bootstrap]);
+
+  // Play voice-overs even when the iPhone ring/silent switch is set to silent.
+  useEffect(() => {
+    void configureAudioSession();
+  }, []);
 
   const ready = (fontsLoaded || !!fontError) && settingsReady && editorReady && booted && status !== 'loading';
   useEffect(() => {

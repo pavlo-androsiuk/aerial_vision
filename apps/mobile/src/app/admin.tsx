@@ -39,12 +39,16 @@ export default function AdminDashboard() {
           </View>
           <View style={{ flexDirection: 'row', gap: space(3), marginTop: space(3) }}>
             <Metric label={t('admin.cost')} value={`$${stats.data.month.providerCostUsd.toFixed(2)}`} hint={`${formatNumber(stats.data.month.billableChars)} chars`} />
-            <Metric label="MRR (net)" value={`$${stats.data.month.estimatedNetMrrUsd.toFixed(2)}`} hint={Object.entries(stats.data.users.byPlan).map(([k, v]) => `${k} ${v}`).join(' · ')} />
+            <Metric label={t('admin.mrr')} value={`$${stats.data.month.estimatedNetMrrUsd.toFixed(2)}`} hint={Object.entries(stats.data.users.byPlan).map(([k, v]) => `${k} ${v}`).join(' · ')} />
           </View>
           <Section title={t('admin.queues')}>
             <Card>
-              <Txt>TTS: {stats.data.queues.tts.waiting ?? 0} waiting · {stats.data.queues.tts.active ?? 0} active · {stats.data.queues.tts.failed ?? 0} failed</Txt>
-              <Txt style={{ marginTop: 6 }}>Video: {stats.data.queues.render.waiting ?? 0} waiting · {stats.data.queues.render.active ?? 0} active · {stats.data.queues.render.failed ?? 0} failed</Txt>
+              {(['tts', 'render'] as const).map((q, i) => (
+                <Txt key={q} style={i ? { marginTop: 6 } : undefined}>
+                  {t(q === 'tts' ? 'admin.tts' : 'admin.video')}: {stats.data!.queues[q].waiting ?? 0} {t('admin.waiting')} · {stats.data!.queues[q].active ?? 0} {t('admin.active')} ·{' '}
+                  {stats.data!.queues[q].failed ?? 0} {t('admin.failed')}
+                </Txt>
+              ))}
             </Card>
           </Section>
         </>

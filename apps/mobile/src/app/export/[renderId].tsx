@@ -9,7 +9,7 @@ import { Banner, Button, Card, Header, Loading, ProgressBar, Screen, Txt } from 
 import { api } from '../../lib/api';
 import { keys, useRender } from '../../lib/queries';
 import { saveVideoToGallery, shareRemoteFile } from '../../lib/native';
-import { showError } from '../../lib/errors';
+import { jobErrorMessage, showError } from '../../lib/errors';
 import { useT } from '../../i18n';
 import { colors, space } from '../../theme';
 
@@ -63,7 +63,7 @@ export default function ExportProgress() {
       ) : null}
       {r.status === 'FAILED' || r.status === 'CANCELED' ? (
         <>
-          <Banner tone="danger" text={`${t('export.failed')}: ${r.errorMessage ?? r.errorCode ?? ''}`} />
+          <Banner tone="danger" text={`${t('export.failed')}. ${jobErrorMessage('render', r.errorCode, r.errorMessage)}`} />
           <Button title={t('common.retry')} icon="refresh" onPress={retry} />
         </>
       ) : null}

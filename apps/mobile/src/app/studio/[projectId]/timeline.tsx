@@ -87,14 +87,14 @@ export default function TimelineEditor() {
         <SliderRow label={t('timeline.volume')} value={c.voice.volume} min={0} max={2} step={0.05} onChange={(volume) => up((x) => ({ ...x, voice: { ...x.voice, volume } }))} format={(v) => `${Math.round(v * 100)}%`} />
         <SliderRow label={t('timeline.delay')} value={c.voice.delaySec} min={0} max={5} step={0.1} onChange={(delaySec) => up((x) => ({ ...x, voice: { ...x.voice, delaySec } }))} format={(v) => `${v.toFixed(1)} s`} />
         <SliderRow label={t('timeline.padEnd')} value={c.padEndSec} min={0} max={5} step={0.1} onChange={(padEndSec) => up((x) => ({ ...x, padEndSec }))} format={(v) => `${v.toFixed(1)} s`} />
-        <SwitchRow label="Fade in" value={c.intro === 'fade-in'} onChange={(v) => up((x) => ({ ...x, intro: v ? 'fade-in' : 'none' }))} />
-        <SwitchRow label="Fade out" value={c.outro === 'fade-out'} onChange={(v) => up((x) => ({ ...x, outro: v ? 'fade-out' : 'none' }))} />
+        <SwitchRow label={t('studio.fadeIn')} value={c.intro === 'fade-in'} onChange={(v) => up((x) => ({ ...x, intro: v ? 'fade-in' : 'none' }))} />
+        <SwitchRow label={t('studio.fadeOut')} value={c.outro === 'fade-out'} onChange={(v) => up((x) => ({ ...x, outro: v ? 'fade-out' : 'none' }))} />
 
         {c.background.type === 'video' ? (
           <>
             <Txt variant="overline" style={{ marginTop: space(6) }}>{t('timeline.background')}</Txt>
             <SliderRow label={t('timeline.trimStart')} value={c.background.trimStart} min={0} max={60} step={0.5} onChange={(trimStart) => up((x) => ({ ...x, background: { ...x.background, trimStart } }))} format={(v) => `${v.toFixed(1)} s`} />
-            <SwitchRow label="Loop" value={c.background.loop} onChange={(loop) => up((x) => ({ ...x, background: { ...x.background, loop } }))} />
+            <SwitchRow label={t('studio.loop')} value={c.background.loop} onChange={(loop) => up((x) => ({ ...x, background: { ...x.background, loop } }))} />
           </>
         ) : null}
 
@@ -116,11 +116,11 @@ export default function TimelineEditor() {
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: space(2) }}>
               {LOGO_POSITIONS.map((p) => (
-                <Chip key={p} label={p} selected={c.logo!.position === p} onPress={() => up((x) => ({ ...x, logo: { ...x.logo!, position: p } }))} />
+                <Chip key={p} label={t(`pos.${p}`)} selected={c.logo!.position === p} onPress={() => up((x) => ({ ...x, logo: { ...x.logo!, position: p } }))} />
               ))}
             </View>
-            <SliderRow label="Size" value={c.logo.scale} min={0.05} max={0.5} step={0.01} onChange={(scale) => up((x) => ({ ...x, logo: { ...x.logo!, scale } }))} format={(v) => `${Math.round(v * 100)}%`} />
-            <SliderRow label="Opacity" value={c.logo.opacity} min={0.1} max={1} step={0.05} onChange={(opacity) => up((x) => ({ ...x, logo: { ...x.logo!, opacity } }))} format={(v) => `${Math.round(v * 100)}%`} />
+            <SliderRow label={t('studio.size')} value={c.logo.scale} min={0.05} max={0.5} step={0.01} onChange={(scale) => up((x) => ({ ...x, logo: { ...x.logo!, scale } }))} format={(v) => `${Math.round(v * 100)}%`} />
+            <SliderRow label={t('studio.opacity')} value={c.logo.opacity} min={0.1} max={1} step={0.05} onChange={(opacity) => up((x) => ({ ...x, logo: { ...x.logo!, opacity } }))} format={(v) => `${Math.round(v * 100)}%`} />
             <SliderRow label={t('timeline.showFrom')} value={c.logo.showFrom} min={0} max={D} step={0.1} onChange={(showFrom) => up((x) => ({ ...x, logo: { ...x.logo!, showFrom } }))} format={(v) => `${v.toFixed(1)} s`} />
             <SliderRow
               label={t('timeline.showUntil')}

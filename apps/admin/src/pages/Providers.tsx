@@ -54,8 +54,13 @@ function ProviderCard({ p }: { p: Provider }) {
       </div>
       <div className="muted">
         This month: {num(p.month.jobs)} jobs ({p.month.failed} failed) · {num(p.month.chars)} chars · {usd(p.month.costUsd)}
-        {p.monthlyBudgetUsd ? ` · budget ${usd(p.monthlyBudgetUsd)} (${p.month.budgetUsedPct}% used)` : ''}
+        {p.monthlyBudgetUsd ? ` · budget ${usd(p.monthlyBudgetUsd)}, ${usd(p.month.spentInclQueuedUsd)} incl. queued (${p.month.budgetUsedPct}%)` : ''}
       </div>
+      {p.month.budgetExceeded ? (
+        <div className="error-box">Monthly budget reached – new generations for this provider are routed to equivalent voices of other providers or rejected. Raise the budget to resume.</div>
+      ) : p.month.budgetUsedPct !== null && p.month.budgetUsedPct >= 80 ? (
+        <div className="notice">{p.month.budgetUsedPct}% of the monthly budget used. Super admins were notified by e-mail.</div>
+      ) : null}
       <div className="grid grid-3">
         <div>
           <h2>Priority per language</h2>

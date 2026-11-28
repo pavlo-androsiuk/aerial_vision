@@ -66,7 +66,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "lint": "expo lint",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "check:i18n": "node scripts/check-i18n.mjs"
   },
   "private": true
 }

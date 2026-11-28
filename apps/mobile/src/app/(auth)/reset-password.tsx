@@ -1,33 +1,52 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { passwordSchema } from '@vox/shared';
-import { Button, Header, Screen, TextField, Txt } from '../../components/ui';
+import { emailSchema, otpCodeSchema, passwordSchema } from '@vox/shared';
+import { Banner, Button, Header, Screen, TextField, Txt } from '../../components/ui';
+import { CodeField } from '../../components/CodeField';
 import { api } from '../../lib/api';
-import { errorMessage } from '../../lib/errors';
+import { errorMessage, fieldError } from '../../lib/errors';
 import { useT } from '../../i18n';
-import { colors } from '../../theme';
+import { colors, space } from '../../theme';
 
-/** Opened from the e-mail link (…/reset-password?token=…) or by pasting the code manually. */
+/**
+ * Step 2 of the reset. Two ways in:
+ *  - deep link from the e-mail (voxstudio://reset-password?token=…) → only the new password is needed;
+ *  - manual: e-mail + 6-digit code from the message + new password.
+ */
 export default function ResetPassword() {
   const t = useT();
   const router = useRouter();
-  const params = useLocalSearchParams<{ token?: string }>();
-  const [token, setToken] = useState(params.token ?? '');
+  const params = useLocalSearchParams<{ token?: string; email?: string }>();
+  const linkMode = !!params.token;
+  const [email, setEmail] = useState(params.email ?? '');
+  const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit() {
-    const p = passwordSchema.safeParse(password);
-    if (!p.success) {
-      setError(p.error.issues[0]!.message);
-      return;
+  function validate() {
+    const out: Record<string, string> = {};
+    if (!linkMode) {
+      const e = emailSchema.safeParse(email);
+      if (!e.success) out.email = fieldError('email', e.error.issues[0]!.message);
+      const c = otpCodeSchema.safeParse(code);
+      if (!c.success) out.code = fieldError('code', c.error.issues[0]!.message);
     }
-    setBusy(true);
+    const p = passwordSchema.safeParse(password);
+    if (!p.success) out.password = fieldError('password', p.error.issues[0]!.message);
+    setErrors(out);
+    return Object.keys(out).length === 0;
+  }
+
+  async function submit() {
     setError(null);
+    if (!validate()) return;
+    setBusy(true);
     try {
-      await api('/auth/reset-password', { body: { token: token.trim(), password }, auth: false });
+      const body = linkMode ? { token: params.token, password } : { email: email.trim(), code, password };
+      await api('/auth/reset-password', { body, auth: false });
       Alert.alert(t('common.done'), t('auth.passwordChanged'));
       router.replace('/(auth)/sign-in');
     } catch (e) {
@@ -37,13 +56,43 @@ export default function ResetPassword() {
     }
   }
 
+  async function resend() {
+    setError(null);
+    try {
+      await api('/auth/forgot-password', { body: { email: email.trim() }, auth: false });
+      Alert.alert(t('common.done'), t('auth.resetSent'));
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }
+
   return (
     <Screen>
       <Header title={t('auth.resetTitle')} />
-      {!params.token ? <TextField label={t('auth.code')} value={token} onChangeText={setToken} autoCorrect={false} /> : null}
-      <TextField label={t('auth.newPassword')} value={password} onChangeText={setPassword} secure autoComplete="new-password" hint={t('auth.passwordHint')} />
-      {error ? <Txt color={colors.danger}>{error}</Txt> : null}
-      <Button title={t('auth.setPassword')} onPress={submit} loading={busy} disabled={!token || !password} />
+      {linkMode ? null : (
+        <>
+          <Txt color={colors.muted} style={{ marginBottom: space(4) }}>
+            {params.email ? t('auth.codeSentTo', { email: params.email }) : t('auth.enterCode')}
+          </Txt>
+          {params.email ? null : (
+            <TextField label={t('auth.email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" autoCapitalize="none" error={errors.email} />
+          )}
+          <CodeField value={code} onChange={setCode} error={errors.code} />
+        </>
+      )}
+      <TextField
+        label={t('auth.newPassword')}
+        value={password}
+        onChangeText={setPassword}
+        secure
+        autoComplete="new-password"
+        textContentType="newPassword"
+        hint={t('auth.passwordHint')}
+        error={errors.password}
+      />
+      {error ? <Banner tone="danger" text={error} /> : null}
+      <Button title={t('auth.setPassword')} onPress={submit} loading={busy} disabled={!password || (!linkMode && (code.length !== 6 || !email.trim()))} />
+      {!linkMode && email.trim() ? <Button title={t('auth.verifyResend')} variant="ghost" onPress={resend} style={{ marginTop: space(2) }} /> : null}
     </Screen>
   );
 }

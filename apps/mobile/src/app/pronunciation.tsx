@@ -41,7 +41,7 @@ export default function Pronunciation() {
         ))}
       </View>
       <Txt variant="caption" style={{ marginTop: space(5) }}>
-        Tip: {'{'}NATO|na-to{'}'} · [pause:1.5s] · *słowo*
+        {t('pron.tip')}: {'{'}NATO|na-to{'}'} · [pause:1.5s] · *słowo*
       </Txt>
     </Screen>
   );

@@ -1,16 +1,20 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { randomInt } from 'node:crypto';
 import type { AuthTokens, RegisterInput } from '@vox/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { AuditService } from '../audit/audit.service';
-import { randomToken, sha256 } from '../common/crypto';
-import { Errors } from '../common/errors';
+import { hmac, randomToken, safeEqual, sha256 } from '../common/crypto';
+import { AppError, Errors } from '../common/errors';
+import { ENV } from '../config/config.module';
+import { Env } from '../config/env';
 import { PasswordService } from './password.service';
 import { SocialAuthService, SocialProfile } from './social-auth.service';
 import { TokenService } from './token.service';
 import type { OneTimeTokenType } from '../generated/prisma/client';
 
 export const TERMS_VERSION = '2026-11';
+export const MAX_CODE_ATTEMPTS = 5;
 
 interface Meta {
   ip?: string;
@@ -21,6 +25,7 @@ interface Meta {
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   constructor(
+    @Inject(ENV) private readonly env: Env,
     private readonly prisma: PrismaService,
     private readonly tokens: TokenService,
     private readonly passwords: PasswordService,
@@ -123,34 +128,91 @@ export class AuthService {
   }
 
   // ------------------------------------------------------------- one-time tokens
-  private async createOneTimeToken(userId: string, type: OneTimeTokenType, ttlMinutes: number): Promise<string> {
+  /**
+   * Every e-mail carries two equivalent secrets: a long link token (for the link) and a 6-digit
+   * code (easy to type on a phone). Requesting a new one invalidates the previous ones.
+   */
+  private async createOneTimeToken(userId: string, type: OneTimeTokenType, ttlMinutes: number): Promise<{ token: string; code: string }> {
     const token = randomToken(32);
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await this.prisma.$transaction([
       this.prisma.oneTimeToken.updateMany({ where: { userId, type, usedAt: null }, data: { usedAt: new Date() } }),
-      this.prisma.oneTimeToken.create({ data: { userId, type, tokenHash: sha256(token), expiresAt: new Date(Date.now() + ttlMinutes * 60_000) } }),
+      this.prisma.oneTimeToken.create({
+        data: { userId, type, tokenHash: sha256(token), codeHash: this.codeHash(userId, type, code), expiresAt: new Date(Date.now() + ttlMinutes * 60_000) },
+      }),
     ]);
-    return token;
+    return { token, code };
+  }
+
+  /** Codes are bound to the user and type and peppered with a server secret. */
+  private codeHash(userId: string, type: OneTimeTokenType, code: string): string {
+    return hmac(this.env.JWT_ACCESS_SECRET, `otp:${type}:${userId}:${code}`);
+  }
+
+  /** Valid, unused link token (without consuming it) – used by the e-mail landing pages. */
+  async peekLinkToken(token: string, type: OneTimeTokenType) {
+    const record = await this.prisma.oneTimeToken.findUnique({ where: { tokenHash: sha256(token) }, include: { user: { select: { appLanguage: true, email: true } } } });
+    if (!record || record.type !== type || record.usedAt || record.expiresAt < new Date()) return null;
+    return record;
+  }
+
+  /** Language of the user a link belongs to (also for used/expired links, so error pages are localized). */
+  async linkLanguage(token: string): Promise<string | null> {
+    const record = await this.prisma.oneTimeToken.findUnique({ where: { tokenHash: sha256(token) }, select: { user: { select: { appLanguage: true } } } });
+    return record?.user.appLanguage ?? null;
   }
 
   private async consumeOneTimeToken(token: string, type: OneTimeTokenType) {
     const record = await this.prisma.oneTimeToken.findUnique({ where: { tokenHash: sha256(token) } });
     if (!record || record.type !== type || record.usedAt || record.expiresAt < new Date()) {
-      throw Errors.validation({ token: 'Link is invalid or has expired' }, 'Link is invalid or has expired');
+      throw new AppError('INVALID_LINK', 'Link is invalid or has expired', 400, { token: 'Link is invalid or has expired' });
     }
     const res = await this.prisma.oneTimeToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: new Date() } });
-    if (res.count === 0) throw Errors.validation({ token: 'Link already used' }, 'Link already used');
+    if (res.count === 0) throw new AppError('INVALID_LINK', 'Link already used', 400, { token: 'Link already used' });
     return record;
+  }
+
+  /**
+   * Consumes the 6-digit code of the latest active token for this e-mail. After
+   * MAX_CODE_ATTEMPTS wrong codes the token is burned (brute force protection on top of the
+   * per-IP rate limit). Errors are identical for unknown e-mails (no account enumeration).
+   */
+  private async consumeCode(email: string, code: string, type: OneTimeTokenType) {
+    const invalid = () => new AppError('INVALID_CODE', 'The code is invalid or has expired', 400, { code: 'The code is invalid or has expired' });
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (!user) throw invalid();
+    const record = await this.prisma.oneTimeToken.findFirst({
+      where: { userId: user.id, type, usedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!record?.codeHash) throw invalid();
+    if (!safeEqual(record.codeHash, this.codeHash(user.id, type, code))) {
+      const updated = await this.prisma.oneTimeToken.update({ where: { id: record.id }, data: { attempts: { increment: 1 } } });
+      if (updated.attempts >= MAX_CODE_ATTEMPTS) {
+        await this.prisma.oneTimeToken.update({ where: { id: record.id }, data: { usedAt: new Date() } });
+        throw new AppError('CODE_ATTEMPTS_EXCEEDED', 'Too many wrong codes. Request a new e-mail.', 400, { code: 'Too many wrong codes' });
+      }
+      throw invalid();
+    }
+    const res = await this.prisma.oneTimeToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: new Date() } });
+    if (res.count === 0) throw invalid();
+    return record;
+  }
+
+  private consume(input: { token?: string; email?: string; code?: string }, type: OneTimeTokenType) {
+    if (input.token) return this.consumeOneTimeToken(input.token, type);
+    return this.consumeCode(input.email!, input.code!, type);
   }
 
   async sendVerification(userId: string): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.emailVerifiedAt) return;
-    const token = await this.createOneTimeToken(user.id, 'EMAIL_VERIFY', 60 * 48);
-    await this.mail.sendVerification(user.email, user.appLanguage, token);
+    const { token, code } = await this.createOneTimeToken(user.id, 'EMAIL_VERIFY', 60 * 48);
+    await this.mail.sendVerification(user.email, user.appLanguage, token, code);
   }
 
-  async verifyEmail(token: string): Promise<void> {
-    const record = await this.consumeOneTimeToken(token, 'EMAIL_VERIFY');
+  async verifyEmail(input: { token?: string; email?: string; code?: string }): Promise<void> {
+    const record = await this.consume(input, 'EMAIL_VERIFY');
     await this.prisma.user.update({ where: { id: record.userId }, data: { emailVerifiedAt: new Date() } });
   }
 
@@ -158,15 +220,15 @@ export class AuthService {
   async forgotPassword(email: string): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.blockedAt) return;
-    const token = await this.createOneTimeToken(user.id, 'PASSWORD_RESET', 60);
-    await this.mail.sendPasswordReset(user.email, user.appLanguage, token);
+    const { token, code } = await this.createOneTimeToken(user.id, 'PASSWORD_RESET', 60);
+    await this.mail.sendPasswordReset(user.email, user.appLanguage, token, code);
   }
 
-  async resetPassword(token: string, password: string, meta: Meta): Promise<void> {
-    const record = await this.consumeOneTimeToken(token, 'PASSWORD_RESET');
+  async resetPassword(input: { token?: string; email?: string; code?: string; password: string }, meta: Meta): Promise<void> {
+    const record = await this.consume(input, 'PASSWORD_RESET');
     await this.prisma.user.update({
       where: { id: record.userId },
-      data: { passwordHash: await this.passwords.hash(password), emailVerifiedAt: new Date() },
+      data: { passwordHash: await this.passwords.hash(input.password), emailVerifiedAt: new Date() },
     });
     await this.tokens.revokeAll(record.userId);
     await this.audit.log({ id: record.userId, email: '' }, { action: 'auth.password_reset', targetType: 'User', targetId: record.userId, ip: meta.ip });

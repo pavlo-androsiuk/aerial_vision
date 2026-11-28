@@ -144,7 +144,7 @@ export default function BackgroundSelector() {
             <Txt variant="label" style={{ marginTop: space(2), marginBottom: space(2) }}>{t('studio.animation')}</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {BACKGROUND_ANIMATIONS.filter((a) => bg.type !== 'video' || !a.startsWith('zoom')).map((a) => (
-                <Chip key={a} label={a} selected={bg.animation === a} onPress={() => setBg({ animation: a })} />
+                <Chip key={a} label={t(`anim.${a}`)} selected={bg.animation === a} onPress={() => setBg({ animation: a })} />
               ))}
             </View>
           </Section>

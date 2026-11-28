@@ -56,6 +56,13 @@ Panel web: dashboard (użytkownicy, generowania, koszt API, szacowane MRR i mar�
 ## Etap 8 — Release 🟡 przygotowane, niewykonane
 Konfiguracja produkcyjna z walidacją, Dockerfile + docker-compose, CI (GitHub Actions), `eas.json`, `app.config.ts` (uprawnienia, deep linki, privacy manifest), instrukcje sklepów: `docs/RELEASE.md`, `docs/DEPLOYMENT.md`, projekt polityki prywatności: `docs/PRIVACY_POLICY.md`.
 
+## Poprawki po przeglądzie (28.11.2026)
+
+1. **Dźwięk w trybie cichym iOS** – sesja audio ustawiana przy starcie (`playsInSilentMode`), więc podgląd głosu i odtwarzacz grają mimo przełącznika wyciszenia.
+2. **Kody 6-cyfrowe + strony linków** – e-maile zawierają kod i link; aplikacja przyjmuje kod (auto-wysyłka, autouzupełnianie), link otwiera stronę API `/v1/links/*` działającą w każdej przeglądarce. Limit 5 prób na kod, kody przechowywane jako HMAC. Testy: auth e2e 20/20 + przepływ w Playwright.
+3. **Egzekwowanie budżetu dostawców** – twardy limit miesięczny z uwzględnieniem kolejki, automatyczne przełączenie na innego dostawcę, e-mail do SUPER_ADMIN przy 80%/100%, ostrzeżenia w panelu. Test e2e.
+4. **Tłumaczenia** – brakujące etykiety, nazwy animacji/pozycji, etykiety dostępności i komunikaty błędów (w tym walidacja formularzy i błędy zadań) w PL/UK/EN; skrypt `pnpm --filter @vox/mobile check:i18n` w CI pilnuje kompletności kluczy.
+
 ## Znane problemy / ograniczenia
 
 1. **Brak testów na fizycznych urządzeniach i buildów EAS** (zakupy, Google/Apple Sign-In, push, zapis do galerii) – wymagają kont deweloperskich i urządzeń.
@@ -74,8 +81,8 @@ Konfiguracja produkcyjna z walidacją, Dockerfile + docker-compose, CI (GitHub A
 1. Konta: Apple Developer, Google Play, EAS, RevenueCat, OAuth Google; build deweloperski i testy na urządzeniach (iOS + Android).
 2. Klucze Google/Azure i porównanie w Quality lab dla PL/UA/EN; ewentualne włączenie alternatywnych głosów.
 3. Zakupy w sandboxie + webhook RevenueCat na stagingu.
-4. Domena `app.…` z `apple-app-site-association` / `assetlinks.json` i stroną dla linków e-mail.
-5. Sentry (API + mobile), alerty kolejek i budżetów.
+4. (Opcjonalnie) Universal Links / App Links: `apple-app-site-association` / `assetlinks.json` na domenie – linki e-mail działają już bez tego przez strony API.
+5. Sentry (API + mobile), alerty kolejek.
 6. UI prostokątnego kadrowania, przeciąganie elementów na osi czasu, symulacja duckingu w podglądzie.
 7. Formularz zgłaszania nadużyć, weryfikacja prawna polityki prywatności i regulaminu.
 8. Testy obciążeniowe renderu i skalowanie workerów.

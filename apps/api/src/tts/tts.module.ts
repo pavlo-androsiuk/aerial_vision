@@ -10,6 +10,7 @@ import { OpenAiTtsProvider } from './providers/openai.provider';
 import { TtsController } from './tts.controller';
 import { TtsPipelineService } from './tts-pipeline.service';
 import { TtsService } from './tts.service';
+import { ProviderBudgetService } from './provider-budget.service';
 
 @Global()
 @Module({
@@ -24,7 +25,8 @@ import { TtsService } from './tts.service';
     AlignmentService,
     TtsPipelineService,
     TtsService,
+    ProviderBudgetService,
   ],
-  exports: [BullModule, ProviderRegistry, AlignmentService, TtsPipelineService, TtsService],
+  exports: [BullModule, ProviderRegistry, AlignmentService, TtsPipelineService, TtsService, ProviderBudgetService],
 })
 export class TtsModule {}

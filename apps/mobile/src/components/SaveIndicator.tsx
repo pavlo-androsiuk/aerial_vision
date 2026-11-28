@@ -11,7 +11,7 @@ export function SaveIndicator({ state }: { state: SaveState }) {
     saved: { icon: 'cloud-done-outline', color: colors.success, label: t('common.saved') },
     saving: { icon: 'cloud-upload-outline', color: colors.muted, label: '…' },
     pending: { icon: 'ellipsis-horizontal', color: colors.muted, label: '…' },
-    offline: { icon: 'cloud-offline-outline', color: colors.warning, label: 'offline' },
+    offline: { icon: 'cloud-offline-outline', color: colors.warning, label: t('common.offlineShort') },
     conflict: { icon: 'git-compare-outline', color: colors.warning, label: t('errors.VERSION_CONFLICT') },
   };
   const s = map[state];

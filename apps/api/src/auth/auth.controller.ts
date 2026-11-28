@@ -73,7 +73,7 @@ export class AuthController {
   @HttpCode(204)
   @Post('verify-email')
   async verifyEmail(@Body(zBody(verifyEmailSchema)) body: z.infer<typeof verifyEmailSchema>) {
-    await this.auth.verifyEmail(body.token);
+    await this.auth.verifyEmail(body);
   }
 
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
@@ -96,7 +96,7 @@ export class AuthController {
   @HttpCode(204)
   @Post('reset-password')
   async reset(@Body(zBody(resetPasswordSchema)) body: z.infer<typeof resetPasswordSchema>, @Req() req: Request) {
-    await this.auth.resetPassword(body.token, body.password, meta(req));
+    await this.auth.resetPassword(body, meta(req));
   }
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })

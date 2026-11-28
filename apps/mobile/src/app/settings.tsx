@@ -38,7 +38,7 @@ export default function Settings() {
       const data = await api<unknown>('/me/export');
       const json = JSON.stringify(data, null, 2);
       if (Platform.OS === 'web') {
-        Alert.alert('GDPR', json.slice(0, 2000));
+        Alert.alert(t('settings.exportTitle'), json.slice(0, 2000));
         return;
       }
       const dir = new Directory(Paths.cache, 'vox-export');

@@ -7,6 +7,8 @@ import {
   dimensionsFor,
   providerCostUsd,
   registerSchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
   videoCompositionSchema,
   worstCaseMonthlyCostUsd,
   zodFieldErrors,
@@ -23,6 +25,15 @@ describe('schemas', () => {
       const errs = zodFieldErrors(bad.error);
       expect(Object.keys(errs)).toEqual(expect.arrayContaining(['email', 'password', 'acceptTerms']));
     }
+  });
+
+  it('accepts a link token or e-mail + 6-digit code for verification and reset', () => {
+    expect(verifyEmailSchema.safeParse({ token: 'x'.repeat(43) }).success).toBe(true);
+    expect(verifyEmailSchema.safeParse({ email: 'a@b.pl', code: '012345' }).success).toBe(true);
+    expect(verifyEmailSchema.safeParse({ email: 'a@b.pl', code: '12345' }).success).toBe(false);
+    expect(verifyEmailSchema.safeParse({ email: 'a@b.pl' }).success).toBe(false);
+    expect(resetPasswordSchema.safeParse({ email: 'a@b.pl', code: '123456', password: 'NoweHaslo123' }).success).toBe(true);
+    expect(resetPasswordSchema.safeParse({ token: 'x'.repeat(43), password: 'short' }).success).toBe(false);
   });
 
   it('fills TTS job defaults', () => {

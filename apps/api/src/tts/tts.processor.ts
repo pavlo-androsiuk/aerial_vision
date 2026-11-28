@@ -12,6 +12,7 @@ import { QUEUES } from '../queue/queues';
 import { ProviderError } from './providers/provider.types';
 import { ProviderRegistry } from './provider-registry.service';
 import { TtsPipelineService } from './tts-pipeline.service';
+import { ProviderBudgetService } from './provider-budget.service';
 
 const MESSAGES: Record<string, { ok: [string, string]; fail: [string, string] }> = {
   pl: { ok: ['Nagranie gotowe 🎙️', 'Twoje nagranie lektorskie jest gotowe.'], fail: ['Nie udało się wygenerować nagrania', 'Spróbuj ponownie – limit nie został pobrany.'] },
@@ -31,6 +32,7 @@ export class TtsProcessor extends WorkerHost {
     private readonly storage: StorageService,
     private readonly push: PushService,
     private readonly reporter: ErrorReporter,
+    private readonly budget: ProviderBudgetService,
   ) {
     super();
   }
@@ -105,6 +107,7 @@ export class TtsProcessor extends WorkerHost {
         return;
       }
       await this.plans.commitCredits(tts.userId, tts.creditsPeriodStart, tts.credits, tts.credits, costUsd, true);
+      await this.budget.afterSpend(v.provider).catch(() => undefined);
       if (tts.projectId) await this.attachToProject(tts.projectId, tts.id);
       await this.notify(tts.userId, tts.id, true);
     } catch (e) {

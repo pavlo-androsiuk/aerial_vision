@@ -53,7 +53,7 @@ interface TtsProviderAdapter {
 * **Azure AI Speech** – SSML (`xml:lang`, prosody); brak znaczników w REST → forced alignment.
 * **OpenAI** – głosy wielojęzyczne (nienatywne) → domyślnie wyłączone, forced alignment.
 
-Dodanie/wymiana dostawcy = nowy adapter + wpis w `ProviderRegistry`. Ustawienia (włączenie, priorytet per język, model per język, ceny, budżet) są w bazie i edytowane w panelu admina. Gdy dostawca głosu jest wyłączony/niedostępny, `findFallbackVoice` wybiera odpowiednik (ten sam język/akcent, płeć, profil) wg priorytetu i oceny jakości.
+Dodanie/wymiana dostawcy = nowy adapter + wpis w `ProviderRegistry`. Ustawienia (włączenie, priorytet per język, model per język, ceny, budżet) są w bazie i edytowane w panelu admina. **Budżet miesięczny jest egzekwowany** (`ProviderBudgetService`): wydatek = zakończone zadania + zadania w kolejce (wycena wg cennika) + próbki Quality lab; przed przyjęciem zadania sprawdzane jest, czy nie przekroczy budżetu – jeśli tak, wybierany jest odpowiednik u innego dostawcy, a gdy go nie ma, API zwraca 503 `PROVIDER_UNAVAILABLE` (bez pobrania kredytów). Przy 80% i 100% SUPER_ADMIN-i dostają e-mail (raz w miesiącu na próg), powstaje wpis w audycie i błąd w panelu. Gdy dostawca głosu jest wyłączony/niedostępny, `findFallbackVoice` wybiera odpowiednik (ten sam język/akcent, płeć, profil) wg priorytetu i oceny jakości.
 
 ## Potok TTS → znaczniki słów (`TtsPipelineService`)
 

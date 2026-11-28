@@ -6,7 +6,7 @@ import { AuthTokens, registerSchema, zodFieldErrors } from '@vox/shared';
 import { Button, Header, Screen, TextField, Txt } from '../../components/ui';
 import { SocialButtons } from '../../components/SocialButtons';
 import { api, ApiError } from '../../lib/api';
-import { errorMessage } from '../../lib/errors';
+import { errorMessage, localizeFieldErrors } from '../../lib/errors';
 import { config } from '../../lib/config';
 import { useAuth } from '../../stores/auth';
 import { useSettings } from '../../stores/settings';
@@ -43,7 +43,7 @@ export default function SignUp() {
     setError(null);
     const parsed = registerSchema.safeParse({ ...form, displayName: form.displayName || undefined, appLanguage });
     if (!parsed.success) {
-      setErrors(zodFieldErrors(parsed.error));
+      setErrors(localizeFieldErrors(zodFieldErrors(parsed.error)));
       return;
     }
     setErrors({});
@@ -52,7 +52,7 @@ export default function SignUp() {
       const tokens = await api<AuthTokens>('/auth/register', { body: parsed.data, auth: false });
       await signIn(tokens);
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'VALIDATION_ERROR' && e.details) setErrors(e.details as Record<string, string>);
+      if (e instanceof ApiError && e.code === 'VALIDATION_ERROR' && e.details) setErrors(localizeFieldErrors(e.details as Record<string, string>));
       setError(errorMessage(e));
     } finally {
       setBusy(false);

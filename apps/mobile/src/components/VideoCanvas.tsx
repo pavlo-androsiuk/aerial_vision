@@ -5,6 +5,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { ASPECT_RATIO_DIMENSIONS, CaptionStyle, VideoComposition, WordTiming } from '@vox/shared';
 import { CaptionOverlay } from './CaptionOverlay';
 import { colors, fonts } from '../theme';
+import { useT } from '../i18n';
 
 export interface CanvasAssets {
   background?: { kind: 'IMAGE' | 'VIDEO'; url: string; durationSec?: number | null; posterUrl?: string | null } | null;
@@ -32,6 +33,7 @@ interface Props {
  * Geometry mirrors the FFmpeg renderer so the preview matches the exported MP4.
  */
 export const VideoCanvas = forwardRef<VideoCanvasHandle, Props>(function VideoCanvas({ composition: c, style, words, assets, width, time, duration, watermark }, ref) {
+  const t = useT();
   const dims = ASPECT_RATIO_DIMENSIONS[c.aspectRatio];
   const height = (width * dims.height) / dims.width;
   const bg = c.background;
@@ -93,7 +95,7 @@ export const VideoCanvas = forwardRef<VideoCanvasHandle, Props>(function VideoCa
   );
 
   return (
-    <View style={[styles.frame, { width, height, backgroundColor: bg.color }]} accessibilityLabel="Video preview">
+    <View style={[styles.frame, { width, height, backgroundColor: bg.color }]} accessibilityLabel={t('common.videoPreview')}>
       {assets.background?.kind === 'IMAGE' ? (
         <Image source={{ uri: assets.background.url }} style={[StyleSheet.absoluteFill, { transform }]} contentFit={fit} blurRadius={bg.blur > 0 ? bg.blur / 2 : 0} transition={150} />
       ) : null}

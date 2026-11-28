@@ -36,8 +36,21 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(128) });
 export const refreshSchema = z.object({ refreshToken: z.string().min(20).max(512) });
 export const forgotPasswordSchema = z.object({ email: emailSchema });
-export const resetPasswordSchema = z.object({ token: z.string().min(20).max(256), password: passwordSchema });
-export const verifyEmailSchema = z.object({ token: z.string().min(20).max(256) });
+/** 6-digit code sent in verification / password-reset e-mails. */
+export const otpCodeSchema = z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code from the e-mail');
+
+/** Either the link token, or the e-mail address + 6-digit code typed in the app. */
+const linkOrCode = {
+  token: z.string().min(20).max(256).optional(),
+  email: emailSchema.optional(),
+  code: otpCodeSchema.optional(),
+};
+const requireLinkOrCode = (v: { token?: string; email?: string; code?: string }) => !!v.token || (!!v.email && !!v.code);
+
+export const verifyEmailSchema = z.object(linkOrCode).refine(requireLinkOrCode, { message: 'Enter the 6-digit code from the e-mail', path: ['code'] });
+export const resetPasswordSchema = z
+  .object({ ...linkOrCode, password: passwordSchema })
+  .refine(requireLinkOrCode, { message: 'Enter the 6-digit code from the e-mail', path: ['code'] });
 export const socialLoginSchema = z.object({
   idToken: z.string().min(20).max(8192),
   nonce: z.string().max(256).optional(),

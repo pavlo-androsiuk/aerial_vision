@@ -21,6 +21,7 @@ import Slider from '@react-native-community/slider';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { colors, fonts, gradients, radius, space, type } from '../theme';
+import { useT } from '../i18n';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -138,9 +139,10 @@ export function Card({ children, style, onPress, gradient }: { children: ReactNo
 
 export function Header({ title, subtitle, back = true, right }: { title: string; subtitle?: string; back?: boolean; right?: ReactNode }) {
   const router = useRouter();
+  const t = useT();
   return (
     <View style={styles.header}>
-      {back ? <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
+      {back ? <IconButton icon="chevron-back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
       <View style={{ flex: 1 }}>
         <Txt variant="title" numberOfLines={1}>
           {title}
@@ -259,21 +261,22 @@ export function ProgressBar({ value, height = 8, color = colors.violet }: { valu
   );
 }
 
-export function TextField({ label, error, hint, secure, ...props }: TextInputProps & { label?: string; error?: string; hint?: string; secure?: boolean }) {
+export function TextField({ label, error, hint, secure, style, ...props }: TextInputProps & { label?: string; error?: string; hint?: string; secure?: boolean }) {
   const [hidden, setHidden] = useState(!!secure);
+  const t = useT();
   return (
     <View style={{ marginBottom: space(3.5) }}>
       {label ? <Txt variant="label" style={{ marginBottom: 6 }}>{label}</Txt> : null}
       <View style={[styles.input, error ? { borderColor: colors.danger } : null]}>
         <TextInput
           placeholderTextColor={colors.faint}
-          style={styles.inputText}
           secureTextEntry={hidden}
           accessibilityLabel={label}
           autoCapitalize="none"
           {...props}
+          style={[styles.inputText, style]}
         />
-        {secure ? <IconButton icon={hidden ? 'eye-outline' : 'eye-off-outline'} label="Show password" size={18} style={{ borderWidth: 0, backgroundColor: 'transparent' }} onPress={() => setHidden(!hidden)} /> : null}
+        {secure ? <IconButton icon={hidden ? 'eye-outline' : 'eye-off-outline'} label={t('common.showPassword')} size={18} style={{ borderWidth: 0, backgroundColor: 'transparent' }} onPress={() => setHidden(!hidden)} /> : null}
       </View>
       {error ? <Txt variant="caption" color={colors.danger} style={{ marginTop: 4 }}>{error}</Txt> : hint ? <Txt variant="caption" style={{ marginTop: 4 }}>{hint}</Txt> : null}
     </View>

@@ -9,6 +9,7 @@ interface Stats {
   month: { billableChars: number; providerCostUsd: number; byProvider: { provider: string; jobs: number; chars: number; costUsd: number }[]; estimatedMrrUsd: number; estimatedNetMrrUsd: number };
   subscriptions: Record<string, number>;
   queues: { tts: Record<string, number>; render: Record<string, number> };
+  budgets: { provider: string; name: string; budgetUsd: number | null; spentUsd: number; pct: number | null; exceeded: boolean }[];
 }
 
 export function DashboardPage() {
@@ -21,6 +22,14 @@ export function DashboardPage() {
   return (
     <>
       <PageHead title="Dashboard" sub="Live overview of accounts, generation and costs (refreshes every 15 s)." />
+      {s.budgets
+        .filter((b) => (b.pct ?? 0) >= 80)
+        .map((b) => (
+          <div key={b.provider} className={b.exceeded ? 'error-box' : 'notice'} style={{ marginBottom: 12 }}>
+            {b.name}: {usd(b.spentUsd)} of {usd(b.budgetUsd ?? 0)} monthly budget ({b.pct}%)
+            {b.exceeded ? ' – new generations are rerouted to other providers or rejected.' : '.'}
+          </div>
+        ))}
       <div className="grid grid-4">
         <Stat label="Users" value={num(s.users.total)} hint={`+${s.users.new7d} in 7 days · ${s.users.blocked} blocked`} />
         <Stat label="Active (30 d)" value={num(s.users.active30d)} hint="generated at least once" />

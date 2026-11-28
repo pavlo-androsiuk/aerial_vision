@@ -65,7 +65,7 @@ Docker: `docker compose up --build` uruchamia PostgreSQL, Redis, MinIO, API, wor
 * Błędy 5xx, nieudane generowania i rendery trafiają do tabeli `ErrorEvent` (panel admina → Errors, 90 dni retencji).
 * `GET /v1/health` – stan bazy, Redis, FFmpeg i konfiguracji dostawców (do health-checków load balancera).
 * Kolejki: liczniki oczekujących/aktywnych/nieudanych w panelu admina; rekomendowany alert na `failed` i czas oczekiwania.
-* Zalecane: zewnętrzny APM (np. Sentry/Datadog) podpięty do logów; budżety dostawców ustawione w panelu.
+* Zalecane: zewnętrzny APM (np. Sentry/Datadog) podpięty do logów; budżety dostawców ustawione w panelu (alerty budżetowe idą e-mailem do kont SUPER_ADMIN – wymaga działającego SMTP).
 
 ## Kopie zapasowe i retencja
 

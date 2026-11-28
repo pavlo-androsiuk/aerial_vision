@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service';
 import { TokenService } from '../auth/token.service';
 import { ProviderRegistry } from '../tts/provider-registry.service';
 import { VoicesService } from '../voices/voices.service';
+import { ProviderBudgetService } from '../tts/provider-budget.service';
 import { AuthUser } from '../common/decorators';
 import { Errors } from '../common/errors';
 import { QUEUES } from '../queue/queues';
@@ -24,6 +25,7 @@ export class AdminService {
     private readonly tokens: TokenService,
     private readonly registry: ProviderRegistry,
     private readonly voices: VoicesService,
+    private readonly budget: ProviderBudgetService,
     @InjectQueue(QUEUES.tts) private readonly ttsQueue: Queue,
     @InjectQueue(QUEUES.render) private readonly renderQueue: Queue,
   ) {}
@@ -55,6 +57,13 @@ export class AdminService {
         this.renderQueue.getJobCounts('waiting', 'active', 'delayed', 'failed', 'prioritized'),
       ]);
     const price = new Map(plans.map((p) => [p.code, p.priceMonthlyUsd]));
+    const providerRows = await this.prisma.ttsProvider.findMany({ where: { monthlyBudgetUsd: { not: null } } });
+    const budgets = await Promise.all(
+      providerRows.map(async (p) => {
+        const b = await this.budget.status(p);
+        return { provider: p.id, name: p.name, budgetUsd: b.budgetUsd, spentUsd: round2(b.spentUsd), pct: b.pct === null ? null : Math.round(b.pct * 100), exceeded: b.exceeded };
+      }),
+    );
     const mrr = subs.reduce((s, r) => s + (price.get(r.planCode) ?? 0) * r._count._all, 0);
     return {
       users: { total: users, new7d: new7, new30d: new30, blocked, active30d: active30.length, byPlan: Object.fromEntries(byPlan.map((r) => [r.planCode, r._count._all])) },
@@ -68,6 +77,7 @@ export class AdminService {
       },
       subscriptions: Object.fromEntries(subs.map((r) => [r.planCode, r._count._all])),
       queues: { tts: ttsCounts, render: renderCounts },
+      budgets,
     };
   }
 
@@ -214,7 +224,9 @@ export class AdminService {
       this.prisma.voice.groupBy({ by: ['provider', 'enabled'], _count: { _all: true } }),
     ]);
     const failures = await this.prisma.ttsJob.groupBy({ by: ['provider'], where: { createdAt: { gte: start }, status: 'FAILED' }, _count: { _all: true } });
+    const budgets = new Map(await Promise.all(rows.map(async (p) => [p.id, await this.budget.status(p)] as const)));
     return rows.map((p) => {
+      const b = budgets.get(p.id)!;
       const c = cost.find((x) => x.provider === p.id);
       const f = failures.find((x) => x.provider === p.id);
       const adapter = this.registry.adapter(p.id);
@@ -231,7 +243,9 @@ export class AdminService {
           failed: f?._count._all ?? 0,
           chars: c?._sum.billableChars ?? 0,
           costUsd: round2(c?._sum.costUsd ?? 0),
-          budgetUsedPct: p.monthlyBudgetUsd ? Math.round(((c?._sum.costUsd ?? 0) / p.monthlyBudgetUsd) * 100) : null,
+          budgetUsedPct: b.pct === null ? null : Math.round(b.pct * 100),
+          spentInclQueuedUsd: round2(b.spentUsd),
+          budgetExceeded: b.exceeded,
         },
       };
     });
@@ -249,6 +263,7 @@ export class AdminService {
         monthlyBudgetUsd: input.monthlyBudgetUsd,
       },
     });
+    this.budget.invalidate(id);
     await this.audit.log(actor, { action: 'admin.provider.update', targetType: 'TtsProvider', targetId: id, metadata: { changes: diff(before, after) }, ip });
     return after;
   }

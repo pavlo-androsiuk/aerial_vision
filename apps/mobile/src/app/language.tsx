@@ -7,8 +7,6 @@ import { useEditor } from '../stores/editor';
 import { useT } from '../i18n';
 import { colors, space } from '../theme';
 
-const ACCENTS: Record<string, string> = { 'en-US': 'American English', 'en-GB': 'British English' };
-
 /** Language selector (with US/UK accent choice for English). */
 export default function LanguageSelector() {
   const t = useT();
@@ -46,7 +44,7 @@ export default function LanguageSelector() {
                       accessibilityState={{ checked: locale === loc }}
                       style={{ flex: 1, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: locale === loc ? '#4C2F94' : colors.line, backgroundColor: locale === loc ? colors.violetSoft : colors.surface2 }}
                     >
-                      <Txt variant="label" color={colors.text}>{loc === 'en-US' ? '🇺🇸' : '🇬🇧'} {ACCENTS[loc]}</Txt>
+                      <Txt variant="label" color={colors.text}>{loc === 'en-US' ? '🇺🇸' : '🇬🇧'} {t(loc === 'en-US' ? 'lang.en-US' : 'lang.en-GB')}</Txt>
                       <Txt variant="caption">{t('lang.accent')}</Txt>
                     </Pressable>
                   ))}

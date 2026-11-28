@@ -15,6 +15,7 @@ import { PlansService } from '../plans/plans.service';
 import { StorageKeys, StorageService } from '../storage/storage.service';
 import { ProviderRegistry } from '../tts/provider-registry.service';
 import { TtsPipelineService } from '../tts/tts-pipeline.service';
+import { ProviderBudgetService } from '../tts/provider-budget.service';
 import { Errors } from '../common/errors';
 import type { TtsProvider, Voice } from '../generated/prisma/client';
 import { SAMPLE_TEXTS } from './sample-texts';
@@ -50,6 +51,7 @@ export class VoicesService {
     private readonly registry: ProviderRegistry,
     private readonly pipeline: TtsPipelineService,
     private readonly storage: StorageService,
+    private readonly budget: ProviderBudgetService,
   ) {}
 
   toDto(v: Voice & { ttsProvider: TtsProvider }, allowedTiers: VoiceTier[]): VoiceDto {
@@ -114,7 +116,9 @@ export class VoicesService {
   }
 
   async generateSample(v: Voice & { ttsProvider: TtsProvider }, text: string): Promise<string> {
-    if (!v.ttsProvider.enabled || !this.registry.adapter(v.provider).isConfigured()) {
+    const model = this.registry.modelFor(v, v.ttsProvider);
+    const estimate = (text.length * this.registry.pricingFor(v.ttsProvider, model).usdPerMillionChars) / 1e6;
+    if (!v.ttsProvider.enabled || !this.registry.adapter(v.provider).isConfigured() || (await this.budget.wouldExceed(v.ttsProvider, estimate))) {
       throw Errors.unavailable('PROVIDER_UNAVAILABLE', 'This voice is temporarily unavailable');
     }
     const out = await this.pipeline.run({

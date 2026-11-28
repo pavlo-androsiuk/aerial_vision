@@ -78,9 +78,9 @@ export class ProviderRegistry {
    * (same language/locale, gender and profile) on another usable provider, ordered by the
    * per-language provider priority and evaluation score.
    */
-  async findFallbackVoice(voice: Voice): Promise<Voice | null> {
+  async findFallbackVoice(voice: Voice, excludeProviders: string[] = []): Promise<Voice | null> {
     const candidates = await this.prisma.voice.findMany({
-      where: { enabled: true, language: voice.language, gender: voice.gender, NOT: { provider: voice.provider } },
+      where: { enabled: true, language: voice.language, gender: voice.gender, provider: { notIn: [voice.provider, ...excludeProviders] } },
       include: { ttsProvider: true },
     });
     const usable = candidates.filter((c) => c.ttsProvider.enabled && this.adapter(c.provider).isConfigured());

@@ -6,9 +6,11 @@ beforeAll(async () => {
 });
 afterAll(async () => ctx.close());
 
-const tokenFromMail = (to: string) => {
-  const m = [...ctx.mail.outbox].reverse().find((x) => x.to === to);
-  return /token=([A-Za-z0-9_\-%]+)/.exec(m!.text)![1]!;
+const lastMail = (to: string) => [...ctx.mail.outbox].reverse().find((x) => x.to === to)!;
+const tokenFromMail = (to: string) => /token=([A-Za-z0-9_\-%]+)/.exec(lastMail(to).text)![1]!;
+const codeFromMail = (to: string) => {
+  const m = /\b(\d{3}) (\d{3})\b/.exec(lastMail(to).text)!;
+  return `${m[1]}${m[2]}`;
 };
 
 describe('registration & login', () => {
@@ -26,7 +28,7 @@ describe('registration & login', () => {
     const user = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'anna.kowalska@example.com' }, include: { consents: true } });
     expect(user.passwordHash).toMatch(/^\$argon2id\$/);
     expect(user.consents.map((c) => c.type).sort()).toEqual(['MARKETING', 'PRIVACY', 'TERMS']);
-    expect(ctx.mail.outbox.at(-1)!.subject).toContain('Підтвердіть');
+    expect(ctx.mail.outbox.at(-1)!.subject).toContain('підтвердіть e-mail');
     await ctx.http.post('/v1/auth/register').send(body).expect(409);
   });
 
@@ -93,6 +95,89 @@ describe('sessions', () => {
     const fake = 'eyJhbGciOiJSUzI1NiIsImtpZCI6IngifQ.eyJpc3MiOiJodHRwczovL2FwcGxlaWQuYXBwbGUuY29tIiwiYXVkIjoiYWkudm94c3R1ZGlvLmFwcCJ9.c2ln';
     const res = await ctx.http.post('/v1/auth/apple').send({ idToken: fake });
     expect([401, 503]).toContain(res.status);
+  });
+});
+
+describe('6-digit e-mail codes', () => {
+  it('puts a 6-digit code in the subject and body and verifies the e-mail with it', async () => {
+    const u = await registerUser(ctx, { verify: false });
+    const code = codeFromMail(u.email);
+    expect(code).toMatch(/^\d{6}$/);
+    expect(lastMail(u.email).subject).toContain(code);
+    expect(lastMail(u.email).text).toContain('/v1/links/verify-email?token=');
+    await ctx.http.post('/v1/auth/verify-email').send({ email: u.email, code: code === '000000' ? '111111' : '000000' }).expect(400);
+    await ctx.http.post('/v1/auth/verify-email').send({ email: u.email.toUpperCase(), code }).expect(204);
+    const me = await ctx.http.get('/v1/me').set(auth(u.token)).expect(200);
+    expect(me.body.emailVerified).toBe(true);
+    // single use
+    const again = await ctx.http.post('/v1/auth/verify-email').send({ email: u.email, code }).expect(400);
+    expect(again.body.code).toBe('INVALID_CODE');
+  });
+
+  it('burns the code after 5 wrong attempts', async () => {
+    const u = await registerUser(ctx, { verify: false });
+    const code = codeFromMail(u.email);
+    const wrong = code === '999999' ? '999998' : '999999';
+    const codes: string[] = [];
+    for (let i = 0; i < 5; i++) codes.push((await ctx.http.post('/v1/auth/verify-email').send({ email: u.email, code: wrong })).body.code);
+    expect(codes.slice(0, 4).every((c) => c === 'INVALID_CODE')).toBe(true);
+    expect(codes[4]).toBe('CODE_ATTEMPTS_EXCEEDED');
+    // even the right code no longer works – a new e-mail is required
+    await ctx.http.post('/v1/auth/verify-email').send({ email: u.email, code }).expect(400);
+    await ctx.http.post('/v1/auth/resend-verification').set(auth(u.token)).expect(204);
+    await ctx.http.post('/v1/auth/verify-email').send({ email: u.email, code: codeFromMail(u.email) }).expect(204);
+  });
+
+  it('does not reveal whether an e-mail exists', async () => {
+    const res = await ctx.http.post('/v1/auth/verify-email').send({ email: 'nobody@example.com', code: '123456' }).expect(400);
+    expect(res.body.code).toBe('INVALID_CODE');
+  });
+
+  it('resets the password with e-mail + code', async () => {
+    const u = await registerUser(ctx);
+    await ctx.http.post('/v1/auth/forgot-password').send({ email: u.email }).expect(204);
+    const code = codeFromMail(u.email);
+    await ctx.http.post('/v1/auth/reset-password').send({ email: u.email, code, password: 'KodHasla12345' }).expect(204);
+    await ctx.http.get('/v1/me').set(auth(u.token)).expect(401);
+    await ctx.http.post('/v1/auth/login').send({ email: u.email, password: 'KodHasla12345' }).expect(200);
+  });
+});
+
+describe('e-mail link landing pages', () => {
+  it('verification page needs a click (GET never consumes the token)', async () => {
+    const u = await registerUser(ctx, { verify: false, language: 'uk' });
+    const token = decodeURIComponent(tokenFromMail(u.email));
+    const page = await ctx.http.get(`/v1/links/verify-email?token=${encodeURIComponent(token)}`).expect(200);
+    expect(page.headers['content-type']).toContain('text/html');
+    expect(page.text).toContain('Підтвердіть e-mail');
+    expect(page.text).toContain('<form method="post">');
+    expect(page.text).not.toContain(u.email); // address is masked
+    await ctx.http.get(`/v1/links/verify-email?token=${encodeURIComponent(token)}`).expect(200); // e.g. mail scanner
+    const done = await ctx.http.post('/v1/links/verify-email').type('form').send({ token }).expect(200);
+    expect(done.text).toContain('E-mail підтверджено');
+    expect((await ctx.prisma.user.findUniqueOrThrow({ where: { id: u.id } })).emailVerifiedAt).not.toBeNull();
+    const reused = await ctx.http.post('/v1/links/verify-email').type('form').send({ token }).expect(200);
+    expect(reused.text).toContain('Посилання недійсне');
+  });
+
+  it('password can be reset in the browser', async () => {
+    const u = await registerUser(ctx);
+    await ctx.http.post('/v1/auth/forgot-password').send({ email: u.email }).expect(204);
+    const token = decodeURIComponent(tokenFromMail(u.email));
+    const form = await ctx.http.get(`/v1/links/reset-password?token=${encodeURIComponent(token)}`).expect(200);
+    expect(form.text).toContain('Ustaw nowe hasło');
+    const mismatch = await ctx.http.post('/v1/links/reset-password').type('form').send({ token, password: 'WebHaslo12345', repeat: 'Inne12345678' }).expect(200);
+    expect(mismatch.text).toContain('Hasła nie są takie same');
+    const weak = await ctx.http.post('/v1/links/reset-password').type('form').send({ token, password: 'krotkie', repeat: 'krotkie' }).expect(200);
+    expect(weak.text).toContain('min. 10 znaków');
+    const ok = await ctx.http.post('/v1/links/reset-password').type('form').send({ token, password: 'WebHaslo12345', repeat: 'WebHaslo12345' }).expect(200);
+    expect(ok.text).toContain('Hasło zostało zmienione');
+    await ctx.http.post('/v1/auth/login').send({ email: u.email, password: 'WebHaslo12345' }).expect(200);
+  });
+
+  it('shows an error page for unknown links', async () => {
+    const res = await ctx.http.get('/v1/links/reset-password?token=not-a-real-token-at-all-1234').set('Accept-Language', 'en-GB').expect(200);
+    expect(res.text).toContain('This link is invalid');
   });
 });
 

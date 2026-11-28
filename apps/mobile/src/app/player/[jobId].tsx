@@ -10,7 +10,7 @@ import { Badge, Banner, Button, Card, Header, Loading, ProgressBar, Screen, Txt 
 import { api } from '../../lib/api';
 import { keys, useTtsJob } from '../../lib/queries';
 import { shareRemoteFile } from '../../lib/native';
-import { errorMessage, showError } from '../../lib/errors';
+import { errorMessage, jobErrorMessage, showError } from '../../lib/errors';
 import { usePlaybackClock } from '../../hooks/usePlaybackClock';
 import { useT } from '../../i18n';
 import { colors, fonts, space } from '../../theme';
@@ -73,7 +73,7 @@ export default function Player() {
       ) : null}
       {j.status === 'FAILED' || j.status === 'CANCELED' ? (
         <>
-          <Banner tone="danger" text={`${t('player.failed')}: ${j.errorMessage ?? j.errorCode ?? ''}`} />
+          <Banner tone="danger" text={`${t('player.failed')}. ${j.status === 'CANCELED' ? t('common.canceled') : jobErrorMessage('tts', j.errorCode, j.errorMessage)}`} />
           <Button title={t('common.retry')} icon="refresh" onPress={retry} />
         </>
       ) : null}
@@ -99,7 +99,7 @@ export default function Player() {
               </Pressable>
               <View style={{ flex: 1 }}>
                 <Slider
-                  accessibilityLabel="Seek"
+                  accessibilityLabel={t('common.seek')}
                   value={time}
                   minimumValue={0}
                   maximumValue={Math.max(0.1, duration)}

@@ -55,7 +55,7 @@ Expo Go nie zawiera modułów `react-native-purchases` i Google Sign-In – apli
 
 ## 5. Linki weryfikacji e-mail i resetu hasła
 
-E-maile kierują do `PUBLIC_APP_URL/verify-email?token=…` i `/reset-password?token=…`. Aby otwierały aplikację:
-* iOS: `associatedDomains: applinks:app.voxstudio.ai` (już w konfiguracji) + plik `apple-app-site-association` na domenie.
-* Android: `intentFilters` z `autoVerify` (już w konfiguracji) + `assetlinks.json` z odciskiem certyfikatu z EAS.
-* Bez aplikacji (np. na komputerze) strona pod tym adresem powinna pokazać kod do wpisania w aplikacji – ekrany weryfikacji i resetu przyjmują kod ręcznie.
+Każdy e-mail (weryfikacja, reset) zawiera **6-cyfrowy kod** i **link**:
+* **Kod** wpisuje się w aplikacji (ekrany „Potwierdź e-mail” i „Reset hasła”; autouzupełnianie kodu na iOS/Android). Kod jest ważny 48 h (weryfikacja) / 60 min (reset), przechowywany jako HMAC, po 5 błędnych próbach przestaje działać (trzeba wysłać nowy).
+* **Link** prowadzi do strony serwowanej przez API: `PUBLIC_API_URL/v1/links/verify-email?token=…` i `/v1/links/reset-password?token=…` (PL/UK/EN, bez JavaScriptu). Weryfikacja wymaga kliknięcia przycisku (skanery poczty nie zużyją linku), reset pokazuje formularz nowego hasła. Strona ma też przycisk „Otwórz aplikację” (`voxstudio://…`).
+* Nie trzeba więc stawiać osobnej strony dla linków. Opcjonalnie (Universal Links / App Links, aby link od razu otwierał aplikację): `associatedDomains` + `apple-app-site-association` (iOS) oraz `intentFilters` z `autoVerify` + `assetlinks.json` (Android) – konfiguracja w `app.config.ts` jest gotowa.

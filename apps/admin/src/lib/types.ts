@@ -52,7 +52,7 @@ export interface Provider {
   monthlyBudgetUsd: number | null;
   capabilities: { wordTimestamps: string; pauses: string; pitch: unknown; style: boolean; languageLock: boolean };
   voices: { enabled: number; disabled: number };
-  month: { jobs: number; failed: number; chars: number; costUsd: number; budgetUsedPct: number | null };
+  month: { jobs: number; failed: number; chars: number; costUsd: number; budgetUsedPct: number | null; spentInclQueuedUsd: number; budgetExceeded: boolean };
 }
 
 export interface Voice {

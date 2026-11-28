@@ -39,4 +39,4 @@ jobs:
         run: pnpm --filter @vox/admin build
       - name: Mobile – typecheck, expo-doctor, web bundle
         working-directory: apps/mobile
-        run: npx tsc --noEmit && npx expo-doctor && npx expo export --platform web --output-dir dist
+        run: npx tsc --noEmit && node scripts/check-i18n.mjs && npx expo-doctor && npx expo export --platform web --output-dir dist

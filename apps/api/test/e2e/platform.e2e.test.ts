@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { RetentionService } from '../../src/retention/retention.service';
+import { ProviderBudgetService } from '../../src/tts/provider-budget.service';
 import { auth, createTestApp, registerUser, TestContext, voiceId, waitFor } from '../helpers';
 
 let ctx: TestContext;
@@ -128,6 +129,59 @@ describe('admin panel API', () => {
     await ctx.prisma.errorEvent.create({ data: { source: 'render', code: 'RENDER_FAILED', message: 'boom' } });
     const res = await ctx.http.get('/v1/admin/errors?source=render').set(auth(admin.token)).expect(200);
     expect(res.body.items[0].message).toBe('boom');
+  });
+});
+
+describe('provider budget', () => {
+  it('warns at 80 %, blocks new work at 100 % (once-only alerts) and resumes when raised', async () => {
+    const sa = await registerUser(ctx, { role: 'SUPER_ADMIN' });
+    const u = await registerUser(ctx);
+    const voice = await voiceId(ctx, { language: 'pl', tier: 'basic' });
+    const budget = ctx.app.get(ProviderBudgetService);
+    const provider = await ctx.prisma.ttsProvider.findUniqueOrThrow({ where: { id: 'elevenlabs' } });
+    // simulate spend this month
+    await ctx.prisma.ttsJob.create({
+      data: { userId: u.id, voiceId: voice, provider: 'elevenlabs', model: 'eleven_multilingual_v2', language: 'pl', text: 'x', settings: {}, dictionary: [], billableChars: 1, credits: 1, status: 'COMPLETED', costUsd: 8.5 },
+    });
+    budget.invalidate();
+    const spent = await budget.spentThisMonth(provider, true);
+    expect(spent).toBeGreaterThanOrEqual(8.5);
+
+    // 80 % threshold → warning e-mail to super admins + audit entry
+    await ctx.http.patch('/v1/admin/providers/elevenlabs').set(auth(sa.token)).send({ monthlyBudgetUsd: Math.round((spent / 0.85) * 100) / 100 }).expect(200);
+    await budget.afterSpend('elevenlabs');
+    const warning = [...ctx.mail.outbox].reverse().find((m) => m.to === sa.email);
+    expect(warning?.subject).toMatch(/% of the monthly budget used/);
+    expect(await ctx.prisma.auditLog.count({ where: { action: 'provider.budget_warning', targetId: 'elevenlabs' } })).toBe(1);
+    await budget.afterSpend('elevenlabs');
+    expect(await ctx.prisma.auditLog.count({ where: { action: 'provider.budget_warning', targetId: 'elevenlabs' } })).toBe(1);
+
+    // generation still allowed below the cap
+    await ctx.http.post('/v1/tts/jobs').set(auth(u.token)).send({ text: 'Jeszcze w budżecie.', language: 'pl', voiceId: voice }).expect(201);
+
+    // cap reached → no other provider configured in tests → clear 503, never a silent overspend
+    await ctx.http.patch('/v1/admin/providers/elevenlabs').set(auth(sa.token)).send({ monthlyBudgetUsd: Math.floor(spent) - 1 }).expect(200);
+    const blocked = await ctx.http.post('/v1/tts/jobs').set(auth(u.token)).send({ text: 'Ponad budżet.', language: 'pl', voiceId: voice });
+    expect(blocked.status).toBe(503);
+    expect(blocked.body.code).toBe('PROVIDER_UNAVAILABLE');
+    expect((await ctx.http.get(`/v1/voices/${voice}/sample`).set(auth(u.token))).status).toBe(503);
+    const exceededMail = [...ctx.mail.outbox].reverse().find((m) => m.to === sa.email);
+    expect(exceededMail?.subject).toMatch(/monthly budget reached/);
+    await ctx.http.post('/v1/tts/jobs').set(auth(u.token)).send({ text: 'Ponad budżet raz jeszcze.', language: 'pl', voiceId: voice }).expect(503);
+    expect(await ctx.prisma.auditLog.count({ where: { action: 'provider.budget_exceeded', targetId: 'elevenlabs' } })).toBe(1);
+    expect(await ctx.prisma.errorEvent.count({ where: { source: 'budget', code: 'BUDGET_EXCEEDED' } })).toBe(1);
+    // credits were not charged for rejected requests
+    const me = await ctx.http.get('/v1/me').set(auth(u.token)).expect(200);
+    expect(me.body.usage.creditsReserved + me.body.usage.creditsUsed).toBeLessThan(40);
+
+    const stats = await ctx.http.get('/v1/admin/stats').set(auth(sa.token)).expect(200);
+    expect(stats.body.budgets.find((b: { provider: string }) => b.provider === 'elevenlabs').exceeded).toBe(true);
+    const providers = await ctx.http.get('/v1/admin/providers').set(auth(sa.token)).expect(200);
+    expect(providers.body.find((p: { id: string }) => p.id === 'elevenlabs').month.budgetExceeded).toBe(true);
+
+    // removing the cap resumes generation
+    await ctx.http.patch('/v1/admin/providers/elevenlabs').set(auth(sa.token)).send({ monthlyBudgetUsd: null }).expect(200);
+    await ctx.http.post('/v1/tts/jobs').set(auth(u.token)).send({ text: 'Znowu działa.', language: 'pl', voiceId: voice }).expect(201);
   });
 });
 

@@ -9,6 +9,7 @@ import { VideoCanvas, VideoCanvasHandle } from './VideoCanvas';
 import { usePlaybackClock } from '../hooks/usePlaybackClock';
 import type { useStudio } from '../hooks/useStudio';
 import { colors, space } from '../theme';
+import { useT } from '../i18n';
 
 type Studio = ReturnType<typeof useStudio>;
 
@@ -25,6 +26,7 @@ export function StudioPreview({ studio, width, onPan }: { studio: Studio; width:
   const voiceTime = usePlaybackClock(voice, vs.playing, vs.currentTime);
   const time = voiceTime + c.voice.delaySec;
   const canvas = useRef<VideoCanvasHandle>(null);
+  const t = useT();
 
   useEffect(() => {
     music.volume = c.music?.volume ?? 0;
@@ -96,14 +98,14 @@ export function StudioPreview({ studio, width, onPan }: { studio: Studio; width:
         <Pressable
           onPress={toggle}
           accessibilityRole="button"
-          accessibilityLabel={vs.playing ? 'Pause' : 'Play'}
+          accessibilityLabel={vs.playing ? t('common.pause') : t('common.play')}
           style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.violet, alignItems: 'center', justifyContent: 'center' }}
         >
           <Ionicons name={vs.playing ? 'pause' : 'play'} size={22} color="#fff" style={{ marginLeft: vs.playing ? 0 : 2 }} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Slider
-            accessibilityLabel="Timeline position"
+            accessibilityLabel={t('common.timelinePosition')}
             value={time}
             minimumValue={0}
             maximumValue={Math.max(0.1, studio.totalDuration)}

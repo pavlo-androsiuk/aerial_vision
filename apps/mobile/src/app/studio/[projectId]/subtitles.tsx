@@ -64,7 +64,7 @@ export default function SubtitleEditor() {
                 <PresetSwatch style={p.style} />
                 <View style={{ padding: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Txt variant="label" color={colors.text} numberOfLines={1} style={{ flex: 1 }}>{p.name}</Txt>
-                  {p.locked ? <Badge label="PRO" tone="violet" /> : null}
+                  {p.locked ? <Badge label={t('common.pro')} tone="violet" /> : null}
                 </View>
               </Pressable>
             ))}
@@ -98,7 +98,7 @@ export default function SubtitleEditor() {
             {style.backgroundColor ? (
               <>
                 <ColorRow label={t('subs.background')} value={style.backgroundColor} onChange={(backgroundColor) => override({ backgroundColor })} />
-                <SliderRow label="Opacity" value={style.backgroundOpacity} min={0.1} max={1} step={0.05} onChange={(backgroundOpacity) => override({ backgroundOpacity })} format={(v) => `${Math.round(v * 100)}%`} />
+                <SliderRow label={t('studio.opacity')} value={style.backgroundOpacity} min={0.1} max={1} step={0.05} onChange={(backgroundOpacity) => override({ backgroundOpacity })} format={(v) => `${Math.round(v * 100)}%`} />
               </>
             ) : null}
             <ColorRow label={t('subs.outline')} value={style.outlineColor} onChange={(outlineColor) => override({ outlineColor })} />
@@ -108,7 +108,7 @@ export default function SubtitleEditor() {
             <Section title={t('subs.animation')}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {CAPTION_ANIMATIONS.map((a) => (
-                  <Chip key={a} label={a} selected={style.animation === a} onPress={() => override({ animation: a })} />
+                  <Chip key={a} label={t(`anim.${a}`)} selected={style.animation === a} onPress={() => override({ animation: a })} />
                 ))}
               </View>
             </Section>
@@ -186,6 +186,7 @@ function ColorRow({ label, value, onChange }: { label: string; value: string; on
 }
 
 function WordRow({ text, start, onText, onNudge }: { text: string; start: number; onText: (t: string) => void; onNudge: (d: number) => void }) {
+  const t = useT();
   const [value, setValue] = useState(text);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: 12, padding: 8, borderWidth: 1, borderColor: colors.lineSoft }}>
@@ -195,7 +196,7 @@ function WordRow({ text, start, onText, onNudge }: { text: string; start: number
         onChangeText={setValue}
         onEndEditing={() => value !== text && onText(value)}
         style={{ flex: 1, color: colors.text, fontSize: 15, paddingVertical: 4 }}
-        accessibilityLabel="Word"
+        accessibilityLabel={t('common.word')}
       />
       <IconButton icon="remove" label="-50 ms" size={16} onPress={() => onNudge(-0.05)} />
       <IconButton icon="add" label="+50 ms" size={16} onPress={() => onNudge(0.05)} />

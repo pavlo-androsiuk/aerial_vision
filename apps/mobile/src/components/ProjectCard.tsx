@@ -5,9 +5,11 @@ import { LANGUAGE_META, LanguageCode } from '@vox/shared';
 import { Card, Txt } from './ui';
 import type { Project } from '../lib/types';
 import { colors, radius } from '../theme';
+import { useT } from '../i18n';
 
 export function ProjectCard({ project, onPress, onLongPress }: { project: Project; onPress: () => void; onLongPress?: () => void }) {
   const lang = LANGUAGE_META[project.language as LanguageCode];
+  const t = useT();
   return (
     <Card onPress={onPress} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', padding: 12 }}>
       <View
@@ -29,7 +31,7 @@ export function ProjectCard({ project, onPress, onLongPress }: { project: Projec
           {lang?.flag} {lang?.nativeLabel} · {new Date(project.updatedAt).toLocaleDateString()}
         </Txt>
       </View>
-      {onLongPress ? <Ionicons name="ellipsis-horizontal" size={18} color={colors.faint} onPress={onLongPress} accessibilityLabel="More" /> : <Ionicons name="chevron-forward" size={18} color={colors.faint} />}
+      {onLongPress ? <Ionicons name="ellipsis-horizontal" size={18} color={colors.faint} onPress={onLongPress} accessibilityLabel={t('common.more')} /> : <Ionicons name="chevron-forward" size={18} color={colors.faint} />}
     </Card>
   );
 }

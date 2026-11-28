@@ -25,6 +25,7 @@ import { Errors } from '../common/errors';
 import { DEFAULT_JOB_OPTIONS, QUEUES, queuePriority } from '../queue/queues';
 import { ProviderRegistry } from './provider-registry.service';
 import { TtsPipelineService } from './tts-pipeline.service';
+import { ProviderBudgetService } from './provider-budget.service';
 import type { TtsJob, TtsProvider, Voice } from '../generated/prisma/client';
 
 export interface TtsJobDto {
@@ -65,6 +66,7 @@ export class TtsService {
     private readonly registry: ProviderRegistry,
     private readonly pipeline: TtsPipelineService,
     private readonly storage: StorageService,
+    private readonly budget: ProviderBudgetService,
     @InjectQueue(QUEUES.tts) private readonly queue: Queue,
   ) {}
 
@@ -93,20 +95,28 @@ export class TtsService {
     };
   }
 
-  /** Resolves the voice the user picked; falls back to an equivalent voice if its provider is down. */
-  async resolveVoice(voiceId: string, language: LanguageCode): Promise<{ voice: Voice; provider: TtsProvider; model: string }> {
+  /**
+   * Resolves the voice the user picked. If its provider is disabled, not configured or would
+   * exceed its monthly budget with this job, an equivalent voice on another provider is used.
+   */
+  async resolveVoice(voiceId: string, language: LanguageCode, billableChars = 0): Promise<{ voice: Voice; provider: TtsProvider; model: string }> {
     const voice = await this.prisma.voice.findFirst({ where: { id: voiceId, enabled: true }, include: { ttsProvider: true } });
     if (!voice) throw Errors.notFound('Voice');
     if (voice.language !== language) {
       throw Errors.validation({ voiceId: 'Voice language does not match the selected language' }, 'Voice language does not match the selected language');
     }
-    let v: Voice & { ttsProvider: TtsProvider } = voice;
-    if (!v.ttsProvider.enabled || !this.registry.adapter(v.provider).isConfigured()) {
-      const fallback = await this.registry.findFallbackVoice(voice);
-      if (!fallback) throw Errors.unavailable('PROVIDER_UNAVAILABLE', 'Voice service is temporarily unavailable. Please try again later.');
-      v = (await this.prisma.voice.findUniqueOrThrow({ where: { id: fallback.id }, include: { ttsProvider: true } })) as typeof v;
+    const excluded: string[] = [];
+    let v: (Voice & { ttsProvider: TtsProvider }) | null = voice;
+    while (v) {
+      const model = this.registry.modelFor(v, v.ttsProvider);
+      const estimate = (billableChars * this.registry.pricingFor(v.ttsProvider, model).usdPerMillionChars) / 1e6;
+      const usable = v.ttsProvider.enabled && this.registry.adapter(v.provider).isConfigured() && !(await this.budget.wouldExceed(v.ttsProvider, estimate));
+      if (usable) return { voice: v, provider: v.ttsProvider, model };
+      excluded.push(v.provider);
+      const fallback = await this.registry.findFallbackVoice(voice, excluded);
+      v = fallback ? ((await this.prisma.voice.findUniqueOrThrow({ where: { id: fallback.id }, include: { ttsProvider: true } })) as Voice & { ttsProvider: TtsProvider }) : null;
     }
-    return { voice: v, provider: v.ttsProvider, model: this.registry.modelFor(v, v.ttsProvider) };
+    throw Errors.unavailable('PROVIDER_UNAVAILABLE', 'Voice service is temporarily unavailable. Please try again later.');
   }
 
   async analyze(user: AuthUser, body: { text: string; language?: LanguageCode; voiceId?: string; speed?: number }) {
@@ -142,9 +152,9 @@ export class TtsService {
       if (!p) throw Errors.notFound('Project');
     }
     const ent = await this.plans.entitlements(user.id);
-    const { voice, provider, model } = await this.resolveVoice(input.voiceId, input.language);
-    if (!canUseVoiceTier(ent.plan, voice.tier as VoiceTier)) throw Errors.planRequired('This voice', voice.tier === 'premium' ? 'BUSINESS' : 'PRO');
     const script = this.pipeline.buildScript(input);
+    const { voice, provider, model } = await this.resolveVoice(input.voiceId, input.language, script.billableChars);
+    if (!canUseVoiceTier(ent.plan, voice.tier as VoiceTier)) throw Errors.planRequired('This voice', voice.tier === 'premium' ? 'BUSINESS' : 'PRO');
     if (!script.words.length) throw Errors.validation({ text: 'Text is empty' }, 'Text is empty');
     if (script.billableChars > ent.plan.maxCharsPerGeneration) {
       throw Errors.quota('TEXT_TOO_LONG', `Your plan allows ${ent.plan.maxCharsPerGeneration} characters per generation`, {
@@ -190,10 +200,10 @@ export class TtsService {
   async preview(user: AuthUser, input: z.infer<typeof previewTtsSchema>) {
     await this.assertCanGenerate(user);
     const ent = await this.plans.entitlements(user.id);
-    const { voice, provider, model } = await this.resolveVoice(input.voiceId, input.language);
+    const script = this.pipeline.buildScript(input);
+    const { voice, provider, model } = await this.resolveVoice(input.voiceId, input.language, script.billableChars);
     if (!canUseVoiceTier(ent.plan, voice.tier as VoiceTier)) throw Errors.planRequired('This voice', voice.tier === 'premium' ? 'BUSINESS' : 'PRO');
     const pricing = this.registry.pricingFor(provider, model);
-    const script = this.pipeline.buildScript(input);
     const credits = creditsFor(script.billableChars, pricing.creditMultiplier);
     await this.plans.reserveCredits(user.id, credits);
     const job = await this.prisma.ttsJob.create({
@@ -247,6 +257,7 @@ export class TtsService {
         },
       });
       await this.plans.commitCredits(user.id, ent.periodStart, credits, credits, costUsd, false);
+      await this.budget.afterSpend(provider.id);
       return this.toDto(done, true);
     } catch (e) {
       await this.plans.releaseCredits(user.id, ent.periodStart, credits);
